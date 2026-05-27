@@ -1,0 +1,192 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Save, Loader2, RefreshCw } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { toast } from 'sonner';
+import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import type { SiteConfig } from '@/lib/types';
+import { AdminLayout } from '@/components/AdminLayout';
+import { useAuth } from '@/contexts/AuthContext';
+
+export default function SettingsPage() {
+  const { token } = useAuth();
+  const { refreshConfig } = useSiteConfig();
+  const [configs, setConfigs] = useState<SiteConfig[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [editedValues, setEditedValues] = useState<Record<string, string>>({});
+
+  const fetchConfigs = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('site_config')
+        .select('*')
+        .order('key');
+
+      if (error) throw error;
+      setConfigs(data || []);
+
+      // Initialize edited values
+      const values: Record<string, string> = {};
+      (data || []).forEach((item: SiteConfig) => {
+        values[item.key] = item.value;
+      });
+      setEditedValues(values);
+    } catch (err) {
+      console.error('Failed to fetch configs:', err);
+      toast.error('加载配置失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchConfigs();
+  }, []);
+
+  const handleValueChange = (key: string, value: string) => {
+    setEditedValues((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+
+    try {
+      // Find changed configs
+      const updates = configs.filter(
+        (config: SiteConfig) => editedValues[config.key] !== config.value
+      );
+
+      if (updates.length === 0) {
+        toast.info('没有需要保存的更改');
+        setSaving(false);
+        return;
+      }
+
+      // Use the protected API for batch update
+      const response = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          settings: updates.map((config: SiteConfig) => ({
+            key: config.key,
+            value: editedValues[config.key],
+          })),
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || '保存失败');
+      }
+
+      toast.success(`已保存 ${updates.length} 项配置`);
+      await refreshConfig();
+      fetchConfigs();
+    } catch (err: any) {
+      console.error('Save error:', err);
+      toast.error(err.message || '保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const configLabels: Record<string, string> = {
+    site_title: '网站标题（浏览器标签页）',
+    site_heading: '页面头部大标题',
+    site_footer: '页脚文字',
+    home_description: '首页描述文字',
+    upload_hint: '上传表单提示语',
+    max_json_size_mb: 'JSON文件大小限制（MB）',
+    max_image_size_mb: '图片文件大小限制（MB）',
+    upload_rate_limit: '上传频率限制（次数）',
+    upload_rate_window_seconds: '上传频率窗口（秒）',
+  };
+
+  const isLongText = (key: string) => {
+    return ['site_footer', 'home_description', 'upload_hint'].includes(key);
+  };
+
+  return (
+    <AdminLayout>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-semibold text-zinc-100">网站设置</h2>
+        <div className="flex items-center gap-3">
+          <Button
+            onClick={() => { refreshConfig(); toast.success('配置已刷新'); }}
+            variant="outline"
+            size="sm"
+            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            刷新配置
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={saving}
+            className="bg-emerald-600 hover:bg-emerald-500 text-white"
+          >
+            {saving ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4 mr-2" />
+            )}
+            保存所有更改
+          </Button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+        </div>
+      ) : (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+          <div className="space-y-6">
+            {configs.map((config) => (
+              <div key={config.key} className="space-y-2">
+                <Label className="text-zinc-300 font-medium">
+                  {configLabels[config.key] || config.key}
+                </Label>
+                {config.description && (
+                  <p className="text-xs text-zinc-500">{config.description}</p>
+                )}
+                {isLongText(config.key) ? (
+                  <Textarea
+                    value={editedValues[config.key] || ''}
+                    onChange={(e) => handleValueChange(config.key, e.target.value)}
+                    className="bg-zinc-800 border-zinc-700 text-zinc-100 min-h-[80px]"
+                  />
+                ) : (
+                  <Input
+                    value={editedValues[config.key] || ''}
+                    onChange={(e) => handleValueChange(config.key, e.target.value)}
+                    className="bg-zinc-800 border-zinc-700 text-zinc-100"
+                  />
+                )}
+                {editedValues[config.key] !== config.value && (
+                  <p className="text-xs text-amber-400">已修改（未保存）</p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {configs.length === 0 && (
+            <p className="text-center text-zinc-500 py-8">
+              暂无配置项。请先在数据库中初始化 site_config 表。
+            </p>
+          )}
+        </div>
+      )}
+    </AdminLayout>
+  );
+}
