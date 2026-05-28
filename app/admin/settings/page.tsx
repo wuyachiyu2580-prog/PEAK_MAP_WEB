@@ -9,12 +9,14 @@ import { Save, Loader2, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 import type { SiteConfig } from '@/lib/types';
 import { AdminLayout } from '@/components/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function SettingsPage() {
   const { token } = useAuth();
+  const { t } = useTranslation();
   const { refreshConfig } = useSiteConfig();
   const [configs, setConfigs] = useState<SiteConfig[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export default function SettingsPage() {
       setEditedValues(values);
     } catch (err) {
       console.error('Failed to fetch configs:', err);
-      toast.error('加载配置失败');
+      toast.error(t('admin.loadConfigFailed'));
     } finally {
       setLoading(false);
     }
@@ -64,7 +66,7 @@ export default function SettingsPage() {
       );
 
       if (updates.length === 0) {
-        toast.info('没有需要保存的更改');
+        toast.info(t('common.noChanges'));
         setSaving(false);
         return;
       }
@@ -86,30 +88,30 @@ export default function SettingsPage() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || '保存失败');
+        throw new Error(data.error || t('admin.saveFailed'));
       }
 
-      toast.success(`已保存 ${updates.length} 项配置`);
+      toast.success(t('admin.savedCount', { count: updates.length }));
       await refreshConfig();
       fetchConfigs();
     } catch (err: any) {
       console.error('Save error:', err);
-      toast.error(err.message || '保存失败');
+      toast.error(err.message || t('admin.saveFailed'));
     } finally {
       setSaving(false);
     }
   };
 
   const configLabels: Record<string, string> = {
-    site_title: '网站标题（浏览器标签页）',
-    site_heading: '页面头部大标题',
-    site_footer: '页脚文字',
-    home_description: '首页描述文字',
-    upload_hint: '上传表单提示语',
-    max_json_size_mb: 'JSON文件大小限制（MB）',
-    max_image_size_mb: '图片文件大小限制（MB）',
-    upload_rate_limit: '上传频率限制（次数）',
-    upload_rate_window_seconds: '上传频率窗口（秒）',
+    site_title: t('admin.configLabels.site_title'),
+    site_heading: t('admin.configLabels.site_heading'),
+    site_footer: t('admin.configLabels.site_footer'),
+    home_description: t('admin.configLabels.home_description'),
+    upload_hint: t('admin.configLabels.upload_hint'),
+    max_json_size_mb: t('admin.configLabels.max_json_size_mb'),
+    max_image_size_mb: t('admin.configLabels.max_image_size_mb'),
+    upload_rate_limit: t('admin.configLabels.upload_rate_limit'),
+    upload_rate_window_seconds: t('admin.configLabels.upload_rate_window_seconds'),
   };
 
   const isLongText = (key: string) => {
@@ -119,16 +121,16 @@ export default function SettingsPage() {
   return (
     <AdminLayout>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-zinc-100">网站设置</h2>
+        <h2 className="text-xl font-semibold text-zinc-100">{t('admin.siteSettings')}</h2>
         <div className="flex items-center gap-3">
           <Button
-            onClick={() => { refreshConfig(); toast.success('配置已刷新'); }}
+            onClick={() => { refreshConfig(); toast.success(t('admin.configRefreshed')); }}
             variant="outline"
             size="sm"
             className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
             <RefreshCw className="w-4 h-4 mr-2" />
-            刷新配置
+            {t('admin.refreshConfig')}
           </Button>
           <Button
             onClick={handleSave}
@@ -140,7 +142,7 @@ export default function SettingsPage() {
             ) : (
               <Save className="w-4 h-4 mr-2" />
             )}
-            保存所有更改
+            {t('admin.saveAllChanges')}
           </Button>
         </div>
       </div>
@@ -174,7 +176,7 @@ export default function SettingsPage() {
                   />
                 )}
                 {editedValues[config.key] !== config.value && (
-                  <p className="text-xs text-amber-400">已修改（未保存）</p>
+                  <p className="text-xs text-amber-400">{t('common.modified')}</p>
                 )}
               </div>
             ))}
@@ -182,7 +184,7 @@ export default function SettingsPage() {
 
           {configs.length === 0 && (
             <p className="text-center text-zinc-500 py-8">
-              暂无配置项。请先在数据库中初始化 site_config 表。
+              {t('admin.noConfigItems')}
             </p>
           )}
         </div>

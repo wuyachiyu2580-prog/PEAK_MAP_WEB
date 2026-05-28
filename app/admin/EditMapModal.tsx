@@ -25,6 +25,7 @@ import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import type { Map, ModVersion } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 interface EditMapModalProps {
   map: Map | null;
@@ -35,6 +36,7 @@ interface EditMapModalProps {
 
 export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModalProps) {
   const { token } = useAuth();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -77,7 +79,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
     if (!map) return;
 
     if (!name || !author || !modVersion) {
-      toast.error('请填写必填项');
+      toast.error(t('admin.requiredFieldsEdit'));
       return;
     }
 
@@ -102,15 +104,15 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || '更新失败');
+        throw new Error(result.error || t('admin.updateFailed'));
       }
 
-      toast.success('地图更新成功');
+      toast.success(t('admin.updateSuccess'));
       onOpenChange(false);
       onSuccess();
     } catch (err: any) {
       console.error('Update error:', err);
-      toast.error(err.message || '更新失败，请重试');
+      toast.error(err.message || t('admin.updateFailedRetry'));
     } finally {
       setLoading(false);
     }
@@ -122,10 +124,10 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             <Edit2 className="w-5 h-5" />
-            编辑地图
+            {t('admin.editMap')}
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            修改地图信息
+            {t('admin.editMapHint')}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,7 +135,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="edit-name" className="text-zinc-300">
-                地图名称 <span className="text-red-400">*</span>
+                {t('admin.mapName')} <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="edit-name"
@@ -146,7 +148,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
 
             <div className="space-y-2">
               <Label htmlFor="edit-author" className="text-zinc-300">
-                作者 <span className="text-red-400">*</span>
+                {t('admin.mapAuthor')} <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="edit-author"
@@ -160,12 +162,12 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
 
           <div className="space-y-2">
             <Label htmlFor="edit-modVersion" className="text-zinc-300">
-              MOD版本 <span className="text-red-400">*</span>
+              {t('admin.mapModVersion')} <span className="text-red-400">*</span>
             </Label>
             {modVersions.length > 0 ? (
               <Select value={modVersion} onValueChange={setModVersion}>
                 <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-100">
-                  <SelectValue placeholder="选择MOD版本" />
+                  <SelectValue placeholder={t('upload.modVersionPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
                   {modVersions.map((v) => (
@@ -192,7 +194,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
 
           <div className="space-y-2">
             <Label htmlFor="edit-description" className="text-zinc-300">
-              介绍
+              {t('upload.description')}
             </Label>
             <Textarea
               id="edit-description"
@@ -210,7 +212,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
               className="bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800"
               disabled={loading}
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -218,7 +220,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
               className="bg-emerald-600 hover:bg-emerald-500 text-white"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              保存
+              {t('common.save')}
             </Button>
           </DialogFooter>
         </form>

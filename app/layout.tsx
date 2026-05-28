@@ -4,6 +4,9 @@ import { Inter } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { SiteConfigProvider } from '@/contexts/SiteConfigContext';
+import { LanguageProvider } from '@/contexts/LanguageContext';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -18,14 +21,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" className="dark">
+    <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <body className={`${inter.className} bg-zinc-950 text-zinc-100 antialiased`}>
-        <AuthProvider>
-          <SiteConfigProvider>
-            {children}
-          </SiteConfigProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <SiteConfigProvider>
+              {children}
+            </SiteConfigProvider>
+          </AuthProvider>
+        </LanguageProvider>
         <Toaster position="top-center" />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

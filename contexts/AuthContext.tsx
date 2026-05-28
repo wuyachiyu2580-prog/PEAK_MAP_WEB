@@ -65,10 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         sessionStorage.setItem(STORAGE_KEY, data.token);
         return { success: true };
       } else {
-        return { success: false, error: data.error || '登录失败' };
+        return { success: false, error: data.error || '' };
       }
     } catch {
-      return { success: false, error: '网络错误，请重试' };
+      return { success: false, error: '' };
     }
   }, []);
 

@@ -25,14 +25,16 @@ import { Edit2, Trash2, Search, Loader2, ArrowUpDown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
+import { zhCN, enUS } from 'date-fns/locale';
 import type { Map as MapType } from '@/lib/types';
 import { EditMapModal } from './EditMapModal';
 import { AdminLayout } from '@/components/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 export default function AdminPage() {
   const { token } = useAuth();
+  const { t, locale } = useTranslation();
   const [maps, setMaps] = useState<MapType[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -54,7 +56,7 @@ export default function AdminPage() {
       setMaps(data || []);
     } catch (err) {
       console.error('Failed to fetch maps:', err);
-      toast.error('加载地图失败');
+      toast.error(t('admin.loadMapsFailed'));
     } finally {
       setLoading(false);
     }
@@ -77,15 +79,15 @@ export default function AdminPage() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || '删除失败');
+        throw new Error(data.error || t('admin.deleteFailed'));
       }
 
-      toast.success('地图删除成功');
+      toast.success(t('admin.deleteSuccess'));
       setDeleteMap(null);
       fetchMaps();
     } catch (err: any) {
       console.error('Delete error:', err);
-      toast.error(err.message || '删除失败');
+      toast.error(err.message || t('admin.deleteFailed'));
     }
   };
 
@@ -116,7 +118,7 @@ export default function AdminPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜索地图名称、作者..."
+            placeholder={t('admin.searchMaps')}
             className="pl-10 bg-zinc-800 border-zinc-700 text-zinc-100"
           />
         </div>
@@ -127,15 +129,15 @@ export default function AdminPage() {
           <Table>
             <TableHeader className="bg-zinc-800/50">
               <TableRow className="hover:bg-transparent border-zinc-800">
-                <TableHead className="text-zinc-400 font-medium">地图名称</TableHead>
-                <TableHead className="text-zinc-400 font-medium">作者</TableHead>
-                <TableHead className="text-zinc-400 font-medium">MOD版本</TableHead>
+                <TableHead className="text-zinc-400 font-medium">{t('admin.mapName')}</TableHead>
+                <TableHead className="text-zinc-400 font-medium">{t('admin.mapAuthor')}</TableHead>
+                <TableHead className="text-zinc-400 font-medium">{t('admin.mapModVersion')}</TableHead>
                 <TableHead className="text-zinc-400 font-medium">
                   <button
                     onClick={() => toggleSort('downloads')}
                     className="flex items-center gap-1 hover:text-zinc-200 transition-colors"
                   >
-                    下载次数
+                    {t('admin.mapDownloads')}
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </TableHead>
@@ -144,11 +146,11 @@ export default function AdminPage() {
                     onClick={() => toggleSort('created_at')}
                     className="flex items-center gap-1 hover:text-zinc-200 transition-colors"
                   >
-                    上传时间
+                    {t('admin.mapUploadTime')}
                     <ArrowUpDown className="w-3.5 h-3.5" />
                   </button>
                 </TableHead>
-                <TableHead className="text-zinc-400 font-medium text-right">操作</TableHead>
+                <TableHead className="text-zinc-400 font-medium text-right">{t('admin.mapActions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -161,7 +163,7 @@ export default function AdminPage() {
               ) : filteredMaps.length === 0 ? (
                 <TableRow className="border-zinc-800">
                   <TableCell colSpan={6} className="text-center py-12 text-zinc-500">
-                    暂无地图数据
+                    {t('admin.noMapData')}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -178,7 +180,7 @@ export default function AdminPage() {
                     <TableCell className="text-zinc-300">{map.downloads}</TableCell>
                     <TableCell className="text-zinc-400">
                       {format(new Date(map.created_at), 'yyyy-MM-dd HH:mm', {
-                        locale: zhCN,
+                        locale: locale === 'zh' ? zhCN : enUS,
                       })}
                     </TableCell>
                     <TableCell className="text-right">
@@ -214,27 +216,27 @@ export default function AdminPage() {
 
       {!loading && filteredMaps.length > 0 && (
         <p className="text-sm text-zinc-500 mt-6 text-center">
-          共 {filteredMaps.length} 个地图
+          {t('admin.totalMapsAdmin', { count: filteredMaps.length })}
         </p>
       )}
 
       <AlertDialog open={!!deleteMap} onOpenChange={() => setDeleteMap(null)}>
         <AlertDialogContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogTitle>{t('admin.deleteConfirm')}</AlertDialogTitle>
             <AlertDialogDescription className="text-zinc-400">
-              确定要删除地图 &ldquo;{deleteMap?.name}&rdquo; 吗？此操作无法撤销。
+              {t('admin.deleteMapConfirm', { name: deleteMap?.name || '' })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700">
-              取消
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-500 text-white"
             >
-              删除
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

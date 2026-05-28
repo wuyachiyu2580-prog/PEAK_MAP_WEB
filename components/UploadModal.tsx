@@ -24,6 +24,7 @@ import { Upload, X, FileJson, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 import type { ModVersion } from '@/lib/types';
 
 interface UploadModalProps {
@@ -37,6 +38,7 @@ const MAX_IMAGE_SIZE = 1 * 1024 * 1024; // 1MB
 
 export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps) {
   const { config } = useSiteConfig();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -80,12 +82,12 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
     if (!file) return;
 
     if (file.size > MAX_JSON_SIZE) {
-      toast.error('JSON文件大小不能超过2MB');
+      toast.error(t('upload.jsonTooLarge'));
       return;
     }
 
     if (!file.name.endsWith('.json')) {
-      toast.error('请上传JSON格式文件（.json 扩展名）');
+      toast.error(t('upload.jsonInvalidExt'));
       return;
     }
 
@@ -97,13 +99,13 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
     if (!file) return;
 
     if (file.size > MAX_IMAGE_SIZE) {
-      toast.error('图片大小不能超过1MB');
+      toast.error(t('upload.imageTooLarge'));
       return;
     }
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
-      toast.error('请上传 JPG、PNG、GIF 或 WebP 格式的图片');
+      toast.error(t('upload.imageInvalidType'));
       return;
     }
 
@@ -114,7 +116,7 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
     e.preventDefault();
 
     if (!name || !author || !modVersion || !jsonFile) {
-      toast.error('请填写必填项并选择JSON文件');
+      toast.error(t('upload.requiredFields'));
       return;
     }
 
@@ -140,16 +142,16 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || '上传失败');
+        throw new Error(result.error || t('upload.failed'));
       }
 
-      toast.success('地图上传成功');
+      toast.success(t('upload.success'));
       resetForm();
       onOpenChange(false);
       onSuccess();
     } catch (err: any) {
       console.error('Upload error:', err);
-      toast.error(err.message || '上传失败，请重试');
+      toast.error(err.message || t('upload.failedRetry'));
     } finally {
       setLoading(false);
     }
@@ -161,10 +163,10 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             <Upload className="w-5 h-5" />
-            上传地图
+            {t('upload.title')}
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            {config.upload_hint || '填写地图信息并上传文件'}
+            {config.upload_hint || t('upload.hint')}
           </DialogDescription>
         </DialogHeader>
 
@@ -172,13 +174,13 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="name" className="text-zinc-300">
-                地图名称 <span className="text-red-400">*</span>
+                {t('upload.mapName')} <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="输入地图名称"
+                placeholder={t('upload.mapNamePlaceholder')}
                 className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
                 required
               />
@@ -186,13 +188,13 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="author" className="text-zinc-300">
-                作者 <span className="text-red-400">*</span>
+                {t('upload.author')} <span className="text-red-400">*</span>
               </Label>
               <Input
                 id="author"
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
-                placeholder="输入作者名称"
+                placeholder={t('upload.authorPlaceholder')}
                 className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
                 required
               />
@@ -201,12 +203,12 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
 
           <div className="space-y-2">
             <Label htmlFor="modVersion" className="text-zinc-300">
-              MOD版本 <span className="text-red-400">*</span>
+              {t('upload.modVersion')} <span className="text-red-400">*</span>
             </Label>
             {modVersions.length > 0 ? (
               <Select value={modVersion} onValueChange={setModVersion}>
                 <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-100">
-                  <SelectValue placeholder="选择MOD版本" />
+                  <SelectValue placeholder={t('upload.modVersionPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
                   {modVersions.map((v) => (
@@ -225,7 +227,7 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
                 id="modVersion"
                 value={modVersion}
                 onChange={(e) => setModVersion(e.target.value)}
-                placeholder="例如：1.0.0"
+                placeholder={t('upload.modVersionInput')}
                 className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
                 required
               />
@@ -234,13 +236,13 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
 
           <div className="space-y-2">
             <Label htmlFor="description" className="text-zinc-300">
-              介绍
+              {t('upload.description')}
             </Label>
             <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="输入地图介绍..."
+              placeholder={t('upload.descriptionPlaceholder')}
               className="bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500 min-h-[100px]"
             />
           </div>
@@ -248,14 +250,14 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="jsonFile" className="text-zinc-300">
-                JSON文件 <span className="text-red-400">*</span>
+                {t('upload.jsonFile')} <span className="text-red-400">*</span>
               </Label>
               <div className="flex items-center gap-2">
                 <label className="flex-1">
                   <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-750 transition-colors">
                     <FileJson className="w-4 h-4 text-zinc-400" />
                     <span className="text-sm text-zinc-300 truncate">
-                      {jsonFile ? jsonFile.name : '选择 .json 文件'}
+                      {jsonFile ? jsonFile.name : t('upload.selectJson')}
                     </span>
                   </div>
                   <input
@@ -279,14 +281,14 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
 
             <div className="space-y-2">
               <Label htmlFor="imageFile" className="text-zinc-300">
-                封面图片
+                {t('upload.coverImage')}
               </Label>
               <div className="flex items-center gap-2">
                 <label className="flex-1">
                   <div className="flex items-center justify-center gap-2 px-4 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg cursor-pointer hover:bg-zinc-750 transition-colors">
                     <ImageIcon className="w-4 h-4 text-zinc-400" />
                     <span className="text-sm text-zinc-300 truncate">
-                      {imageFile ? imageFile.name : '选择图片'}
+                      {imageFile ? imageFile.name : t('upload.selectImage')}
                     </span>
                   </div>
                   <input
@@ -317,7 +319,7 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
               className="bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800"
               disabled={loading}
             >
-              取消
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -325,7 +327,7 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
               className="bg-emerald-600 hover:bg-emerald-500 text-white"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              上传
+              {t('upload.submit')}
             </Button>
           </DialogFooter>
         </form>

@@ -19,11 +19,14 @@ import { supabase } from '@/lib/supabase';
 import type { Map as MapType, SortOption } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
+import { useTranslation } from '@/contexts/LanguageContext';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 const PAGE_SIZE = 12;
 
 export default function Home() {
   const { config } = useSiteConfig();
+  const { t } = useTranslation();
   const [maps, setMaps] = useState<MapType[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -34,7 +37,7 @@ export default function Home() {
 
   // Update document title from config
   useEffect(() => {
-    document.title = config.site_title || 'PEAK-MAP 地图仓库';
+    document.title = config.site_title || t('home.title');
   }, [config.site_title]);
 
   const fetchMaps = useCallback(async () => {
@@ -99,7 +102,7 @@ export default function Home() {
             <div className="flex items-center gap-3 flex-shrink-0">
               <Map className="w-8 h-8 text-emerald-500" />
               <h1 className="text-2xl font-bold text-zinc-100">
-                {config.site_heading || '地图画廊'}
+                {config.site_heading || t('home.gallery')}
               </h1>
             </div>
 
@@ -109,7 +112,7 @@ export default function Home() {
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="搜索地图名称、作者、MOD版本..."
+                  placeholder={t('home.searchPlaceholder')}
                   className="pl-10 bg-zinc-800 border-zinc-700 text-zinc-100 placeholder:text-zinc-500"
                 />
               </div>
@@ -122,10 +125,10 @@ export default function Home() {
                   </SelectTrigger>
                   <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
                     <SelectItem value="newest" className="hover:bg-zinc-700 focus:bg-zinc-700">
-                      最新上传
+                      {t('home.sortNewest')}
                     </SelectItem>
                     <SelectItem value="downloads" className="hover:bg-zinc-700 focus:bg-zinc-700">
-                      下载最多
+                      {t('home.sortDownloads')}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -135,7 +138,7 @@ export default function Home() {
                   className="bg-emerald-600 hover:bg-emerald-500 text-white flex-shrink-0"
                 >
                   <Upload className="w-4 h-4 mr-2" />
-                  上传地图
+                  {t('home.upload')}
                 </Button>
 
                 <Link href="/docs">
@@ -144,7 +147,7 @@ export default function Home() {
                     className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
                   >
                     <BookOpen className="w-4 h-4 mr-2" />
-                    文档
+                    {t('home.docs')}
                   </Button>
                 </Link>
 
@@ -154,9 +157,11 @@ export default function Home() {
                     className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
                   >
                     <Settings className="w-4 h-4 mr-2" />
-                    管理
+                    {t('home.admin')}
                   </Button>
                 </Link>
+
+                <LanguageSwitcher />
               </div>
             </div>
           </div>
@@ -184,9 +189,9 @@ export default function Home() {
         ) : maps.length === 0 ? (
           <div className="text-center py-20">
             <Map className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
-            <h3 className="text-xl font-medium text-zinc-500 mb-2">暂无地图</h3>
+            <h3 className="text-xl font-medium text-zinc-500 mb-2">{t('home.noMaps')}</h3>
             <p className="text-zinc-600 mb-6">
-              {searchQuery ? '没有找到匹配的地图' : '还没有上传任何地图'}
+              {searchQuery ? t('home.noMapsSearch') : t('home.noMapsEmpty')}
             </p>
             {!searchQuery && (
               <Button
@@ -194,7 +199,7 @@ export default function Home() {
                 variant="outline"
                 className="border-zinc-700 text-zinc-400 hover:bg-zinc-800"
               >
-                上传第一个地图
+                {t('home.uploadFirst')}
               </Button>
             )}
           </div>
@@ -202,7 +207,7 @@ export default function Home() {
           <>
             <div className="flex items-center justify-between mb-6">
               <p className="text-sm text-zinc-500">
-                共 {totalCount} 个地图
+                {t('home.totalMaps', { count: totalCount })}
               </p>
             </div>
 

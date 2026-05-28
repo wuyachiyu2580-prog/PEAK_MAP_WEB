@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 interface PaginationProps {
   currentPage: number;
@@ -10,6 +11,7 @@ interface PaginationProps {
 }
 
 export function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
+  const { t } = useTranslation();
   if (totalPages <= 1) return null;
 
   const getPageNumbers = (): (number | string)[] => {
@@ -54,7 +56,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         className="bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
       >
         <ChevronLeft className="w-4 h-4 mr-1" />
-        上一页
+        {t('pagination.prev')}
       </Button>
 
       <div className="flex items-center gap-1">
@@ -88,7 +90,7 @@ export function Pagination({ currentPage, totalPages, onPageChange }: Pagination
         disabled={currentPage === totalPages}
         className="bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
       >
-        下一页
+        {t('pagination.next')}
         <ChevronRight className="w-4 h-4 ml-1" />
       </Button>
     </div>

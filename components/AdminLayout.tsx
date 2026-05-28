@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/contexts/LanguageContext';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import {
   Map,
   Lock,
@@ -23,13 +25,14 @@ interface AdminLayoutProps {
 }
 
 const navItems = [
-  { href: '/admin', label: '地图管理', icon: Map },
-  { href: '/admin/mod-versions', label: 'MOD版本', icon: Layers },
-  { href: '/admin/settings', label: '网站设置', icon: Settings },
+  { href: '/admin', labelKey: 'admin.navMaps', icon: Map },
+  { href: '/admin/mod-versions', labelKey: 'admin.navVersions', icon: Layers },
+  { href: '/admin/settings', labelKey: 'admin.navSettings', icon: Settings },
 ];
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const { isAuthenticated, isLoading, login, logout } = useAuth();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const [password, setPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
@@ -41,7 +44,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     if (result.success) {
       setPassword('');
     } else {
-      toast.error(result.error || '登录失败');
+      toast.error(result.error || t('admin.loginFailed'));
     }
     setLoginLoading(false);
   };
@@ -67,10 +70,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               <Lock className="w-8 h-8 text-emerald-500" />
             </div>
             <h1 className="text-2xl font-bold text-zinc-100 text-center mb-2">
-              管理员登录
+              {t('admin.loginTitle')}
             </h1>
             <p className="text-zinc-500 text-center mb-8">
-              请输入管理员密码以访问管理面板
+              {t('admin.loginHint')}
             </p>
 
             <form onSubmit={handleLogin} className="space-y-6">
@@ -79,7 +82,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="输入密码"
+                  placeholder={t('admin.passwordPlaceholder')}
                   className="bg-zinc-800 border-zinc-700 text-zinc-100"
                 />
               </div>
@@ -89,7 +92,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 className="w-full bg-emerald-600 hover:bg-emerald-500 text-white"
               >
                 {loginLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                登录
+                {t('admin.login')}
               </Button>
             </form>
           </div>
@@ -106,7 +109,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-3">
                 <Map className="w-8 h-8 text-emerald-500" />
-                <h1 className="text-2xl font-bold text-zinc-100">管理面板</h1>
+                <h1 className="text-2xl font-bold text-zinc-100">{t('admin.panel')}</h1>
               </div>
 
               <nav className="hidden md:flex items-center gap-1">
@@ -125,7 +128,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                         }
                       >
                         <Icon className="w-4 h-4 mr-2" />
-                        {item.label}
+                        {t(item.labelKey)}
                       </Button>
                     </Link>
                   );
@@ -141,9 +144,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
                 >
                   <Home className="w-4 h-4 mr-2" />
-                  返回首页
+                  {t('common.backToHome')}
                 </Button>
               </Link>
+              <LanguageSwitcher />
               <Button
                 onClick={handleLogout}
                 variant="outline"
@@ -151,7 +155,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
               >
                 <LogOut className="w-4 h-4 mr-2" />
-                退出
+                {t('admin.logout')}
               </Button>
             </div>
           </div>

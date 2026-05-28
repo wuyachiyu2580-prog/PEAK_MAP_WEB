@@ -32,13 +32,15 @@ import { Plus, Edit2, Trash2, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { zhCN } from 'date-fns/locale';
+import { zhCN, enUS } from 'date-fns/locale';
 import type { ModVersion } from '@/lib/types';
 import { AdminLayout } from '@/components/AdminLayout';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 export default function ModVersionsPage() {
   const { token } = useAuth();
+  const { t, locale } = useTranslation();
   const [versions, setVersions] = useState<ModVersion[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -59,7 +61,7 @@ export default function ModVersionsPage() {
       setVersions(data || []);
     } catch (err) {
       console.error('Failed to fetch versions:', err);
-      toast.error('加载版本列表失败');
+      toast.error(t('admin.loadVersionsFailed'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export default function ModVersionsPage() {
     e.preventDefault();
 
     if (!versionName.trim()) {
-      toast.error('请输入版本名称');
+      toast.error(t('admin.versionNameRequired'));
       return;
     }
 
@@ -103,9 +105,9 @@ export default function ModVersionsPage() {
         });
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || '更新失败');
+          throw new Error(data.error || t('admin.versionUpdateFailed'));
         }
-        toast.success('版本更新成功');
+        toast.success(t('admin.versionUpdateSuccess'));
       } else {
         const response = await fetch('/api/admin/mod-versions', {
           method: 'POST',
@@ -117,9 +119,9 @@ export default function ModVersionsPage() {
         });
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error || '添加失败');
+          throw new Error(data.error || t('admin.versionAddFailed'));
         }
-        toast.success('版本添加成功');
+        toast.success(t('admin.versionAddSuccess'));
       }
 
       setDialogOpen(false);
@@ -127,7 +129,7 @@ export default function ModVersionsPage() {
       fetchVersions();
     } catch (err: any) {
       console.error('Save error:', err);
-      toast.error(err.message || '保存失败');
+      toast.error(err.message || t('admin.versionSaveFailed'));
     } finally {
       setSaving(false);
     }
@@ -146,28 +148,28 @@ export default function ModVersionsPage() {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || '删除失败');
+        throw new Error(data.error || t('admin.versionDeleteFailed'));
       }
 
-      toast.success('版本删除成功');
+      toast.success(t('admin.versionDeleteSuccess'));
       setDeleteVersion(null);
       fetchVersions();
     } catch (err: any) {
       console.error('Delete error:', err);
-      toast.error(err.message || '删除失败');
+      toast.error(err.message || t('admin.versionDeleteFailed'));
     }
   };
 
   return (
     <AdminLayout>
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-zinc-100">MOD 版本管理</h2>
+        <h2 className="text-xl font-semibold text-zinc-100">{t('admin.versionManage')}</h2>
         <Button
           onClick={openAddDialog}
           className="bg-emerald-600 hover:bg-emerald-500 text-white"
         >
           <Plus className="w-4 h-4 mr-2" />
-          添加版本
+          {t('admin.addVersion')}
         </Button>
       </div>
 
@@ -176,9 +178,9 @@ export default function ModVersionsPage() {
           <Table>
             <TableHeader className="bg-zinc-800/50">
               <TableRow className="hover:bg-transparent border-zinc-800">
-                <TableHead className="text-zinc-400 font-medium">版本名称</TableHead>
-                <TableHead className="text-zinc-400 font-medium">创建时间</TableHead>
-                <TableHead className="text-zinc-400 font-medium text-right">操作</TableHead>
+                <TableHead className="text-zinc-400 font-medium">{t('admin.versionName')}</TableHead>
+                <TableHead className="text-zinc-400 font-medium">{t('admin.versionCreatedAt')}</TableHead>
+                <TableHead className="text-zinc-400 font-medium text-right">{t('admin.versionActions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,7 +193,7 @@ export default function ModVersionsPage() {
               ) : versions.length === 0 ? (
                 <TableRow className="border-zinc-800">
                   <TableCell colSpan={3} className="text-center py-12 text-zinc-500">
-                    暂无版本数据，点击"添加版本"创建
+                    {t('admin.noVersionData')}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -205,7 +207,7 @@ export default function ModVersionsPage() {
                     </TableCell>
                     <TableCell className="text-zinc-400">
                       {format(new Date(version.created_at), 'yyyy-MM-dd HH:mm', {
-                        locale: zhCN,
+                        locale: locale === 'zh' ? zhCN : enUS,
                       })}
                     </TableCell>
                     <TableCell className="text-right">
@@ -241,14 +243,14 @@ export default function ModVersionsPage() {
         <DialogContent className="sm:max-w-[400px] bg-zinc-900 border-zinc-800 text-zinc-100">
           <DialogHeader>
             <DialogTitle>
-              {editingVersion ? '编辑版本' : '添加版本'}
+              {editingVersion ? t('admin.editVersion') : t('admin.addVersionTitle')}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-4">
             <Input
               value={versionName}
               onChange={(e) => setVersionName(e.target.value)}
-              placeholder="输入版本名称，如 1.0.0"
+              placeholder={t('admin.versionNamePlaceholder')}
               className="bg-zinc-800 border-zinc-700 text-zinc-100"
               required
             />
@@ -260,7 +262,7 @@ export default function ModVersionsPage() {
                 className="bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800"
                 disabled={saving}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -268,7 +270,7 @@ export default function ModVersionsPage() {
                 className="bg-emerald-600 hover:bg-emerald-500 text-white"
               >
                 {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                保存
+                {t('common.save')}
               </Button>
             </DialogFooter>
           </form>
@@ -279,24 +281,24 @@ export default function ModVersionsPage() {
       <AlertDialog open={!!deleteVersion} onOpenChange={() => setDeleteVersion(null)}>
         <AlertDialogContent className="bg-zinc-900 border-zinc-800 text-zinc-100">
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogTitle>{t('admin.deleteConfirm')}</AlertDialogTitle>
             <AlertDialogDescription className="text-zinc-400">
-              确定要删除版本 &ldquo;{deleteVersion?.version_name}&rdquo; 吗？
+              {t('admin.deleteVersionConfirm', { name: deleteVersion?.version_name || '' })}
               <br /><br />
               <span className="text-amber-400">
-                注意：使用该版本的地图不会自动更新，需要手动修改。
+                {t('admin.deleteVersionWarning')}
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700">
-              取消
+              {t('common.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-500 text-white"
             >
-              删除
+              {t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
