@@ -16,6 +16,8 @@ import {
   Settings,
   Home,
   Loader2,
+  FileCode2,
+  Megaphone,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
@@ -27,6 +29,8 @@ interface AdminLayoutProps {
 const navItems = [
   { href: '/admin', labelKey: 'admin.navMaps', icon: Map },
   { href: '/admin/mod-versions', labelKey: 'admin.navVersions', icon: Layers },
+  { href: '/admin/manual', labelKey: 'admin.navManual', icon: FileCode2 },
+  { href: '/admin/announcement', labelKey: 'admin.navAnnouncement', icon: Megaphone },
   { href: '/admin/settings', labelKey: 'admin.navSettings', icon: Settings },
 ];
 

@@ -25,6 +25,7 @@ export const en: TranslationKeys = {
     sortDownloads: 'Most Downloads',
     upload: 'Upload Map',
     docs: 'Docs',
+    downloadOffline: 'Offline Download',
     admin: 'Admin',
     noMaps: 'No Maps',
     noMapsSearch: 'No matching maps found',
@@ -87,6 +88,8 @@ export const en: TranslationKeys = {
     logout: 'Logout',
     navMaps: 'Maps',
     navVersions: 'MOD Versions',
+    navManual: 'Manual',
+    navAnnouncement: 'Announcement',
     navSettings: 'Settings',
     // Maps management
     searchMaps: 'Search map name, author...',

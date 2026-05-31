@@ -23,6 +23,7 @@ export const zh = {
     sortDownloads: '下载最多',
     upload: '上传地图',
     docs: '文档',
+    downloadOffline: '下载离线版',
     admin: '管理',
     noMaps: '暂无地图',
     noMapsSearch: '没有找到匹配的地图',
@@ -85,6 +86,8 @@ export const zh = {
     logout: '退出',
     navMaps: '地图管理',
     navVersions: 'MOD版本',
+    navManual: '参数手册',
+    navAnnouncement: '更新公告',
     navSettings: '网站设置',
     // Maps management
     searchMaps: '搜索地图名称、作者...',

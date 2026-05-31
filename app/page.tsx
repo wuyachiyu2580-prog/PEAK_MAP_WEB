@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Map, Search, Upload, Filter, Settings, BookOpen } from 'lucide-react';
+import { Map, Search, Upload, Filter, Settings, BookOpen, Download } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import type { Map as MapType, SortOption } from '@/lib/types';
@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { AnnouncementModal } from '@/components/AnnouncementModal';
 
 const PAGE_SIZE = 12;
 
@@ -151,6 +152,24 @@ export default function Home() {
                   </Button>
                 </Link>
 
+                {config.peak_manual_url && config.peak_manual_url !== '/peak-docs/index.html' && (
+                  <a
+                    href={config.peak_manual_url}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button
+                      variant="ghost"
+                      className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                      title="下载完整 HTML 到本地离线查看"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      {t('home.downloadOffline')}
+                    </Button>
+                  </a>
+                )}
+
                 <Link href="/admin">
                   <Button
                     variant="ghost"
@@ -239,6 +258,8 @@ export default function Home() {
         onOpenChange={setUploadModalOpen}
         onSuccess={handleUploadSuccess}
       />
+
+      <AnnouncementModal />
     </div>
   );
 }

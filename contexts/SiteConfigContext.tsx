@@ -16,6 +16,11 @@ const defaultConfig: SiteConfigMap = {
   site_footer: '© 2025 PEAK-MAP | 所有地图版权归原作者所有',
   home_description: '发现和分享最好的游戏地图',
   upload_hint: '填写地图信息并上传文件，JSON文件不超过2MB，图片不超过1MB',
+  peak_manual_url: '',
+  announcement_enabled: 'false',
+  announcement_title: '更新公告',
+  announcement_content: '',
+  announcement_version: '',
 };
 
 const SiteConfigContext = createContext<SiteConfigContextType | undefined>(undefined);
