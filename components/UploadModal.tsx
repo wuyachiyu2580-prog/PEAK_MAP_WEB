@@ -40,7 +40,7 @@ const MAX_IMAGE_SIZE = 1 * 1024 * 1024; // 1MB
 export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps) {
   const { config } = useSiteConfig();
   const { t } = useTranslation();
-  const { accessToken } = useAuth();
+  const { accessToken, user } = useAuth();
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -49,12 +49,14 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [modVersions, setModVersions] = useState<ModVersion[]>([]);
+  const defaultAuthor = user?.user_metadata?.nickname?.trim() || user?.email?.split('@')[0] || '';
 
   useEffect(() => {
     if (open) {
       fetchModVersions();
+      setAuthor(defaultAuthor);
     }
-  }, [open]);
+  }, [open, defaultAuthor]);
 
   const fetchModVersions = async () => {
     try {

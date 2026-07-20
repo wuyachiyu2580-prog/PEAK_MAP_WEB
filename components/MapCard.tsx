@@ -83,6 +83,8 @@ export function MapCard({ map }: MapCardProps) {
   };
 
   const dateLocale = locale === 'zh' ? zhCN : enUS;
+  const hasJsonUpdate = (map.revision ?? 1) > 1;
+  const jsonUpdatedAt = map.updated_at || map.created_at;
 
   const handleLike = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -109,7 +111,7 @@ export function MapCard({ map }: MapCardProps) {
   return (
     <>
       <Card
-        className="group overflow-hidden bg-zinc-900/50 border-zinc-800 hover:border-zinc-700 transition-all duration-300 hover:shadow-xl hover:shadow-zinc-900/50 cursor-pointer"
+        className="group flex h-full flex-col overflow-hidden border-[#34415a] bg-[#17213a] text-slate-200 transition-all duration-300 hover:border-[#52627d] hover:shadow-xl hover:shadow-black/30 cursor-pointer"
         onClick={() => setDetailOpen(true)}
       >
         <div className="relative aspect-video overflow-hidden">
@@ -119,11 +121,16 @@ export function MapCard({ map }: MapCardProps) {
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-500"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/90 via-zinc-900/20 to-transparent" />
-          <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm rounded-full px-3 py-1 text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111a2f]/55 via-transparent to-transparent" />
+          <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-slate-400/30 bg-[#0b1020]/90 px-3 py-1 font-mono text-xs font-medium tracking-wide text-slate-200 backdrop-blur-sm">
             <FileJson className="w-3.5 h-3.5" />
             {map.mod_version}
           </div>
+          {hasJsonUpdate && (
+            <div className="absolute right-3 top-3 rounded-full border border-emerald-300/30 bg-emerald-400/90 px-2.5 py-1 text-xs font-semibold text-emerald-950">
+              {t('mapCard.updated')} · v{map.revision}
+            </div>
+          )}
           {/* Hover overlay hint */}
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/30">
             <span className="flex items-center gap-2 bg-black/60 backdrop-blur-sm rounded-full px-4 py-2 text-sm text-white">
@@ -133,52 +140,52 @@ export function MapCard({ map }: MapCardProps) {
           </div>
         </div>
 
-        <CardHeader className="pb-3">
-          <h3 className="text-lg font-semibold text-zinc-100 truncate">{map.name}</h3>
-          <div className="flex items-center gap-1.5 text-sm text-zinc-400">
+        <CardHeader className="min-h-[104px] p-5 pb-3">
+          <h3 className="line-clamp-2 text-xl font-semibold leading-tight text-slate-200">{map.name}</h3>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
             <User className="w-4 h-4" />
             <span className="truncate">{map.author}</span>
           </div>
         </CardHeader>
 
-        <CardContent className="pb-4">
-          <p className="text-sm text-zinc-500 line-clamp-2 min-h-[40px]">
+        <CardContent className="flex flex-1 flex-col p-5 pt-0">
+          <p className="min-h-[48px] line-clamp-2 text-sm leading-6 text-slate-300">
             {map.description || t('mapCard.noDescription')}
           </p>
-        </CardContent>
-
-        <CardFooter className="pt-0 flex justify-between items-center border-t border-zinc-800">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-4 text-xs text-zinc-500">
-              <span className="flex items-center gap-1">
-                <Download className="w-3.5 h-3.5" />
-                {downloadCount}
-              </span>
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5" />
-                {format(new Date(map.created_at), 'yyyy-MM-dd', { locale: dateLocale })}
-              </span>
-              <button
-                type="button"
-                onClick={handleLike}
-                disabled={isLiking}
-                title={t(liked ? 'account.unlike' : 'account.like')}
-                className={`flex items-center gap-1 transition-colors ${liked ? 'text-rose-400' : 'hover:text-rose-300'}`}
-              >
-                <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} />
-                {likeCount}
-              </button>
-            </div>
-          </div>
           <Button
             onClick={handleDownload}
-            size="sm"
             disabled={isDownloading}
-            className="bg-emerald-600 hover:bg-emerald-500 text-white"
+            className="mt-5 h-11 w-full shrink-0 bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400"
           >
-            <Download className="w-4 h-4 mr-1.5" />
+            <Download className="mr-2 h-4 w-4" />
             {t('mapCard.download')}
           </Button>
+        </CardContent>
+
+        <CardFooter className="justify-between gap-3 border-t border-[#34415a] bg-[#142038] px-5 py-3 text-xs text-slate-300">
+          <div className="flex min-w-0 items-center gap-4">
+            <span className="flex items-center gap-1 whitespace-nowrap">
+              <Download className="h-3.5 w-3.5" />
+              {downloadCount}
+            </span>
+            <button
+              type="button"
+              onClick={handleLike}
+              disabled={isLiking}
+              title={t(liked ? 'account.unlike' : 'account.like')}
+              className={`flex items-center gap-1 whitespace-nowrap transition-colors ${liked ? 'text-rose-400' : 'hover:text-rose-300'}`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-current' : ''}`} />
+              {likeCount}
+            </button>
+          </div>
+          <span
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap"
+            title={t(hasJsonUpdate ? 'mapCard.lastUpdated' : 'mapCard.uploadTime')}
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            {format(new Date(hasJsonUpdate ? jsonUpdatedAt : map.created_at), 'yyyy-MM-dd', { locale: dateLocale })}
+          </span>
         </CardFooter>
       </Card>
 
@@ -230,6 +237,14 @@ export function MapCard({ map }: MapCardProps) {
                   {format(new Date(map.created_at), 'yyyy-MM-dd', { locale: dateLocale })}
                 </p>
               </div>
+              {hasJsonUpdate && (
+                <div className="bg-emerald-900/20 rounded-lg p-3">
+                  <p className="text-xs text-emerald-300/70 mb-1">{t('mapCard.lastUpdated')}</p>
+                  <p className="text-sm font-medium text-emerald-200">
+                    {format(new Date(jsonUpdatedAt), 'yyyy-MM-dd', { locale: dateLocale })} · v{map.revision}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Full description */}

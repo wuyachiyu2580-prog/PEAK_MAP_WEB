@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS map_likes (
   CONSTRAINT map_likes_actor_check CHECK ((user_id IS NOT NULL) <> (guest_id IS NOT NULL)
 ));
 
+-- The server-side admin client uses the service_role key. Explicit grants keep
+-- this migration compatible with projects where custom tables lack its table privileges.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.maps, public.map_likes TO service_role;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_map_likes_user
   ON map_likes(map_id, user_id) WHERE user_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_map_likes_guest

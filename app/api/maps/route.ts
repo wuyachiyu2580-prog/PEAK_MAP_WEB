@@ -114,6 +114,8 @@ export async function GET(request: Request) {
       downloads: m.downloads ?? 0,
       likes: m.likes ?? 0,
       created_at: m.created_at,
+      updated_at: m.updated_at || m.created_at,
+      revision: m.revision ?? 1,
       image_url: makeAbsoluteUrl(m.image_url || '', origin),
       thumbnail_url: makeAbsoluteUrl(m.image_url || '', origin),
       json_file_url: makeAbsoluteUrl(m.json_file_url || '', origin),

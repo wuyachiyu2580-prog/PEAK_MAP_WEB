@@ -96,10 +96,10 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col">
-      <header className="sticky top-0 z-50 bg-zinc-900/80 backdrop-blur-lg border-b border-zinc-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
+    <div className="flex min-h-screen flex-col bg-[#0a1224]">
+      <header className="sticky top-0 z-50 border-b border-[#25304a] bg-[#0c1426]/90 backdrop-blur-lg">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-3 flex-shrink-0">
               <Map className="w-8 h-8 text-emerald-500" />
               <h1 className="text-2xl font-bold text-zinc-100">
@@ -107,8 +107,8 @@ export default function Home() {
               </h1>
             </div>
 
-            <div className="flex flex-1 flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-              <div className="relative flex-1 w-full sm:max-w-md">
+            <div className="flex min-w-0 flex-1 flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full sm:w-auto">
+              <div className="relative min-w-0 flex-1 w-full sm:max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                 <Input
                   value={searchQuery}
@@ -118,9 +118,9 @@ export default function Home() {
                 />
               </div>
 
-              <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto sm:flex-nowrap sm:gap-2">
                 <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
-                  <SelectTrigger className="w-full sm:w-40 bg-zinc-800 border-zinc-700 text-zinc-100">
+                  <SelectTrigger className="w-36 shrink-0 bg-zinc-800 border-zinc-700 text-zinc-100">
                     <Filter className="w-4 h-4 mr-2 text-zinc-500" />
                     <SelectValue />
                   </SelectTrigger>
@@ -136,19 +136,23 @@ export default function Home() {
 
                 <Button
                   onClick={() => setUploadModalOpen(true)}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white flex-shrink-0"
+                  className="shrink-0 bg-emerald-600 px-2 hover:bg-emerald-500 text-white 2xl:px-4"
+                  title={t('home.upload')}
+                  aria-label={t('home.upload')}
                 >
-                  <Upload className="w-4 h-4 mr-2" />
-                  {t('home.upload')}
+                  <Upload className="w-4 h-4 2xl:mr-2" />
+                  <span className="hidden 2xl:inline">{t('home.upload')}</span>
                 </Button>
 
                 <Link href="/docs">
                   <Button
                     variant="ghost"
-                    className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                    className="shrink-0 px-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 2xl:px-3"
+                    title={t('home.docs')}
+                    aria-label={t('home.docs')}
                   >
-                    <BookOpen className="w-4 h-4 mr-2" />
-                    {t('home.docs')}
+                    <BookOpen className="w-4 h-4 2xl:mr-2" />
+                    <span className="hidden 2xl:inline">{t('home.docs')}</span>
                   </Button>
                 </Link>
 
@@ -161,11 +165,11 @@ export default function Home() {
                   >
                     <Button
                       variant="ghost"
-                      className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                      className="shrink-0 px-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 2xl:px-3"
                       title="下载完整 HTML 到本地离线查看"
                     >
-                      <Download className="w-4 h-4 mr-2" />
-                      {t('home.downloadOffline')}
+                      <Download className="w-4 h-4 2xl:mr-2" />
+                      <span className="hidden 2xl:inline">{t('home.downloadOffline')}</span>
                     </Button>
                   </a>
                 )}
@@ -173,20 +177,24 @@ export default function Home() {
                 <Link href="/admin">
                   <Button
                     variant="ghost"
-                    className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                    className="shrink-0 px-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 2xl:px-3"
+                    title={t('home.admin')}
+                    aria-label={t('home.admin')}
                   >
-                    <Settings className="w-4 h-4 mr-2" />
-                    {t('home.admin')}
+                    <Settings className="w-4 h-4 2xl:mr-2" />
+                    <span className="hidden 2xl:inline">{t('home.admin')}</span>
                   </Button>
                 </Link>
 
                 <Link href="/account">
                   <Button
                     variant="ghost"
-                    className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                    className="shrink-0 px-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 2xl:px-3"
+                    title={t('account.accountLink')}
+                    aria-label={t('account.accountLink')}
                   >
-                    <UserCircle className="w-4 h-4 mr-2" />
-                    {t('account.accountLink')}
+                    <UserCircle className="w-4 h-4 2xl:mr-2" />
+                    <span className="hidden 2xl:inline">{t('account.accountLink')}</span>
                   </Button>
                 </Link>
 

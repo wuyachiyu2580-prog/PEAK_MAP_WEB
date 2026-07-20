@@ -15,6 +15,9 @@ type AuthContextType = {
   accessToken: string | null;
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  requestPasswordReset: (email: string, redirectTo: string) => Promise<{ success: boolean; error?: string }>;
+  updatePassword: (password: string) => Promise<{ success: boolean; error?: string }>;
+  updateNickname: (nickname: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
 };
 
@@ -130,6 +133,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return error ? { success: false, error: error.message } : { success: true };
   }, []);
 
+  const requestPasswordReset = useCallback(async (email: string, redirectTo: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    return error ? { success: false, error: error.message } : { success: true };
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    return error ? { success: false, error: error.message } : { success: true };
+  }, []);
+
+  const updateNickname = useCallback(async (nickname: string) => {
+    const { data, error } = await supabase.auth.updateUser({ data: { nickname } });
+    if (error) return { success: false, error: error.message };
+    if (data.user) {
+      setUser(data.user);
+    }
+    return { success: true };
+  }, []);
+
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
   }, []);
@@ -147,6 +169,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessToken,
         signIn,
         signUp,
+        requestPasswordReset,
+        updatePassword,
+        updateNickname,
         signOut,
       }}
     >
