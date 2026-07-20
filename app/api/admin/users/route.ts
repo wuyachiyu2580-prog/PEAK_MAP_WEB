@@ -5,7 +5,7 @@ import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
 
 function isAdminRequest(request: Request) {
   const header = request.headers.get('authorization');
-  return Boolean(header?.startsWith('Bearer ') && verifyToken(header.slice(7)));
+  return Boolean(header?.startsWith('Bearer ') && verifyToken(header.slice(7).trim()));
 }
 
 export async function GET(request: Request) {
