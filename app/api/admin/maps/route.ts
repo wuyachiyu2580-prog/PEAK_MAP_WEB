@@ -45,7 +45,7 @@ export async function PUT(request: Request) {
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
-      id = String(formData.get('id') || '');
+      id = String(formData.get('id') || '').trim();
       name = String(formData.get('name') || '');
       author = String(formData.get('author') || '');
       mod_version = String(formData.get('mod_version') || '');
@@ -60,6 +60,7 @@ export async function PUT(request: Request) {
     } else {
       const body = await request.json();
       ({ id, name, author, mod_version, description = '' } = body);
+      id = String(id || '').trim();
       if (Object.prototype.hasOwnProperty.call(body, 'owner_id')) {
         ownerId = body.owner_id ? String(body.owner_id).trim() : null;
       }
@@ -96,6 +97,14 @@ export async function PUT(request: Request) {
         .single();
       currentMap = fallback.data as typeof currentMap;
       currentMapError = fallback.error;
+    }
+    if (currentMapError && currentMapError.code !== 'PGRST116') {
+      console.error('Fetch map for admin update failed:', {
+        id,
+        code: currentMapError.code,
+        message: currentMapError.message,
+      });
+      return NextResponse.json({ error: '读取地图失败，请检查 Supabase 配置' }, { status: 500 });
     }
     if (currentMapError || !currentMap) {
       return NextResponse.json({ error: '地图不存在' }, { status: 404 });
