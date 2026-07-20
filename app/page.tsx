@@ -186,7 +186,7 @@ export default function Home() {
                     className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
                   >
                     <UserCircle className="w-4 h-4 mr-2" />
-                    账号
+                    {t('account.accountLink')}
                   </Button>
                 </Link>
 

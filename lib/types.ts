@@ -27,6 +27,12 @@ export type ModVersion = {
   created_at: string;
 };
 
+export type AccountUser = {
+  id: string;
+  email: string;
+  created_at: string;
+};
+
 export type SiteConfig = {
   key: string;
   value: string;

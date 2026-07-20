@@ -23,7 +23,7 @@ import {
 import { Edit2, FileJson, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
-import type { Map, ModVersion } from '@/lib/types';
+import type { AccountUser, Map, ModVersion } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 
@@ -46,6 +46,9 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
   const [jsonFile, setJsonFile] = useState<File | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
+  const [ownerId, setOwnerId] = useState('unassigned');
+  const [accountUsers, setAccountUsers] = useState<AccountUser[]>([]);
+  const [accountsReady, setAccountsReady] = useState(false);
 
   useEffect(() => {
     if (map) {
@@ -56,14 +59,16 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       setJsonFile(null);
       setImageFile(null);
       setRemoveImage(false);
+      setOwnerId(map.owner_id || 'unassigned');
     }
   }, [map]);
 
   useEffect(() => {
     if (open) {
       fetchModVersions();
+      fetchAccountUsers();
     }
-  }, [open]);
+  }, [open, token]);
 
   const fetchModVersions = async () => {
     try {
@@ -76,6 +81,23 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       setModVersions(data || []);
     } catch (err) {
       console.error('Failed to fetch mod versions:', err);
+    }
+  };
+
+  const fetchAccountUsers = async () => {
+    if (!token) return;
+    try {
+      const response = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || t('account.loadAccountsFailed'));
+      setAccountUsers(result.users || []);
+      setAccountsReady(true);
+    } catch (error) {
+      console.error('Failed to fetch account users:', error);
+      setAccountsReady(false);
+      toast.error(t('account.loadAccountsFailed'));
     }
   };
 
@@ -101,6 +123,9 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       if (jsonFile) formData.append('json_file', jsonFile);
       if (imageFile) formData.append('image_file', imageFile);
       formData.append('remove_image', String(removeImage));
+      if (accountsReady) {
+        formData.append('owner_id', ownerId === 'unassigned' ? '' : ownerId);
+      }
 
       const response = await fetch('/api/admin/maps', {
         method: 'PUT',
@@ -211,6 +236,29 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
               onChange={(e) => setDescription(e.target.value)}
               className="bg-zinc-800 border-zinc-700 text-zinc-100 min-h-[100px]"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="edit-owner" className="text-zinc-300">{t('account.accountOwner')}</Label>
+            {accountsReady ? (
+              <Select value={ownerId} onValueChange={setOwnerId}>
+                <SelectTrigger id="edit-owner" className="bg-zinc-800 border-zinc-700 text-zinc-100">
+                  <SelectValue placeholder={t('account.selectAccount')} />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
+                  <SelectItem value="unassigned" className="hover:bg-zinc-700 focus:bg-zinc-700">
+                    {t('account.unassignedAccount')}
+                  </SelectItem>
+                  {accountUsers.map((account) => (
+                    <SelectItem key={account.id} value={account.id} className="hover:bg-zinc-700 focus:bg-zinc-700">
+                      {account.email || account.id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm text-zinc-500">{t('account.loadAccountsFailed')}</p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">

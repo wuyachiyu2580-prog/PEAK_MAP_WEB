@@ -94,11 +94,13 @@ export function MapCard({ map }: MapCardProps) {
         headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || '点赞失败');
+      if (!response.ok) {
+        throw new Error(response.status === 503 ? t('account.likeUnavailable') : t('account.likeFailed'));
+      }
       setLiked(result.liked);
       setLikeCount(result.likes);
     } catch (error: any) {
-      toast.error(error.message || '点赞失败，请稍后重试');
+      toast.error(error.message || t('account.likeFailed'));
     } finally {
       setIsLiking(false);
     }
@@ -160,7 +162,7 @@ export function MapCard({ map }: MapCardProps) {
                 type="button"
                 onClick={handleLike}
                 disabled={isLiking}
-                title={liked ? '取消点赞' : '点赞'}
+                title={t(liked ? 'account.unlike' : 'account.like')}
                 className={`flex items-center gap-1 transition-colors ${liked ? 'text-rose-400' : 'hover:text-rose-300'}`}
               >
                 <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} />
@@ -219,7 +221,7 @@ export function MapCard({ map }: MapCardProps) {
                 <p className="text-sm font-medium text-zinc-200">{downloadCount}</p>
               </div>
               <div className="bg-zinc-800/50 rounded-lg p-3">
-                <p className="text-xs text-zinc-500 mb-1">点赞</p>
+                <p className="text-xs text-zinc-500 mb-1">{t('account.likes')}</p>
                 <p className="text-sm font-medium text-zinc-200">{likeCount}</p>
               </div>
               <div className="bg-zinc-800/50 rounded-lg p-3">

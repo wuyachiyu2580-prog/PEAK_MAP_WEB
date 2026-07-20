@@ -11,9 +11,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { useTranslation } from '@/contexts/LanguageContext';
 
 export function UserMapManager() {
   const { user, accessToken } = useAuth();
+  const { t } = useTranslation();
   const [maps, setMaps] = useState<Map[]>([]);
   const [loading, setLoading] = useState(true);
   const [setupRequired, setSetupRequired] = useState(false);
@@ -36,7 +38,7 @@ export function UserMapManager() {
     } else {
       setSetupRequired(false);
     }
-    if (error) toast.error('加载我的地图失败');
+    if (error) toast.error(t('account.loadMapsFailed'));
     setMaps(data || []);
     setLoading(false);
   };
@@ -74,35 +76,35 @@ export function UserMapManager() {
         body: formData,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || '更新失败');
-      toast.success('地图已更新');
+      if (!response.ok) throw new Error(t('account.updateFailed'));
+      toast.success(t('account.updateSuccess'));
       setEditing(null);
       await loadMaps();
     } catch (error: any) {
-      toast.error(error.message || '更新失败');
+      toast.error(error.message || t('account.updateFailed'));
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (map: Map) => {
-    if (!accessToken || !window.confirm(`确定删除“${map.name}”？`)) return;
+    if (!accessToken || !window.confirm(t('account.deleteConfirm', { name: map.name }))) return;
     const response = await fetch(`/api/maps/${map.id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const result = await response.json();
     if (!response.ok) {
-      toast.error(result.error || '删除失败');
+      toast.error(t('account.deleteFailed'));
       return;
     }
-    toast.success('地图已删除');
+    toast.success(t('account.deleteSuccess'));
     await loadMaps();
   };
 
-  if (loading) return <div className="text-zinc-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />加载中...</div>;
-  if (setupRequired) return <div className="border border-amber-900/60 rounded-lg p-6 text-amber-300">账号地图管理需要管理员先执行数据库迁移。</div>;
-  if (maps.length === 0) return <div className="border border-dashed border-zinc-700 rounded-lg p-10 text-center text-zinc-500">你还没有使用账号上传地图。返回首页即可继续上传。</div>;
+  if (loading) return <div className="text-zinc-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{t('account.loading')}</div>;
+  if (setupRequired) return <div className="border border-amber-900/60 rounded-lg p-6 text-amber-300">{t('account.migrationRequired')}</div>;
+  if (maps.length === 0) return <div className="border border-dashed border-zinc-700 rounded-lg p-10 text-center text-zinc-500">{t('account.noMaps')}</div>;
 
   return (
     <>
@@ -111,11 +113,11 @@ export function UserMapManager() {
           <div key={map.id} className="flex items-center justify-between gap-4 p-4 border-b last:border-b-0 border-zinc-800 bg-zinc-900/60">
             <div className="min-w-0">
               <p className="font-medium text-zinc-100 truncate">{map.name}</p>
-              <p className="text-sm text-zinc-500 mt-1">{map.mod_version} · {map.likes || 0} 个赞 · {map.downloads || 0} 次下载</p>
+              <p className="text-sm text-zinc-500 mt-1">{map.mod_version} · {t('account.likesCount', { count: map.likes || 0 })} · {map.downloads || 0} {t('mapCard.downloads')}</p>
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <Button size="sm" variant="ghost" onClick={() => openEditor(map)} title="编辑地图" className="text-zinc-400 hover:text-zinc-100"><Edit2 className="w-4 h-4" /></Button>
-              <Button size="sm" variant="ghost" onClick={() => remove(map)} title="删除地图" className="text-red-400 hover:text-red-300"><Trash2 className="w-4 h-4" /></Button>
+              <Button size="sm" variant="ghost" onClick={() => openEditor(map)} title={t('account.manageMap')} className="text-zinc-400 hover:text-zinc-100"><Edit2 className="w-4 h-4" /></Button>
+              <Button size="sm" variant="ghost" onClick={() => remove(map)} title={t('common.delete')} className="text-red-400 hover:text-red-300"><Trash2 className="w-4 h-4" /></Button>
             </div>
           </div>
         ))}
@@ -123,20 +125,20 @@ export function UserMapManager() {
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-[600px] bg-zinc-900 border-zinc-800 text-zinc-100">
-          <DialogHeader><DialogTitle>管理地图</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{t('account.manageMap')}</DialogTitle></DialogHeader>
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label htmlFor="user-map-name">地图名称</Label><Input id="user-map-name" value={name} onChange={(e) => setName(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
-              <div className="space-y-2"><Label htmlFor="user-map-author">作者</Label><Input id="user-map-author" value={author} onChange={(e) => setAuthor(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
+              <div className="space-y-2"><Label htmlFor="user-map-name">{t('account.mapName')}</Label><Input id="user-map-name" value={name} onChange={(e) => setName(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
+              <div className="space-y-2"><Label htmlFor="user-map-author">{t('account.author')}</Label><Input id="user-map-author" value={author} onChange={(e) => setAuthor(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
             </div>
-            <div className="space-y-2"><Label htmlFor="user-map-version">MOD 版本</Label><Input id="user-map-version" value={modVersion} onChange={(e) => setModVersion(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
-            <div className="space-y-2"><Label htmlFor="user-map-description">介绍</Label><Textarea id="user-map-description" value={description} onChange={(e) => setDescription(e.target.value)} className="bg-zinc-800 border-zinc-700 min-h-[90px]" /></div>
+            <div className="space-y-2"><Label htmlFor="user-map-version">{t('account.modVersion')}</Label><Input id="user-map-version" value={modVersion} onChange={(e) => setModVersion(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
+            <div className="space-y-2"><Label htmlFor="user-map-description">{t('account.description')}</Label><Textarea id="user-map-description" value={description} onChange={(e) => setDescription(e.target.value)} className="bg-zinc-800 border-zinc-700 min-h-[90px]" /></div>
             <div className="grid grid-cols-2 gap-4">
-              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><FileJson className="w-4 h-4 text-zinc-500" /><span className="truncate">{jsonFile?.name || '替换 JSON'}</span><input type="file" accept=".json,application/json" className="hidden" onChange={(e) => setJsonFile(e.target.files?.[0] || null)} /></label>
-              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><ImageIcon className="w-4 h-4 text-zinc-500" /><span className="truncate">{imageFile?.name || '替换图片'}</span><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} /></label>
+              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><FileJson className="w-4 h-4 text-zinc-500" /><span className="truncate">{jsonFile?.name || t('account.replaceJson')}</span><input type="file" accept=".json,application/json" className="hidden" onChange={(e) => setJsonFile(e.target.files?.[0] || null)} /></label>
+              <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><ImageIcon className="w-4 h-4 text-zinc-500" /><span className="truncate">{imageFile?.name || t('account.replaceImage')}</span><input type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} /></label>
             </div>
-            <label className="flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />移除当前封面</label>
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setEditing(null)} className="border-zinc-700 text-zinc-300">取消</Button><Button type="submit" disabled={saving} className="bg-emerald-600 hover:bg-emerald-500">{saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}保存</Button></DialogFooter>
+            <label className="flex items-center gap-2 text-sm text-zinc-400"><input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />{t('account.removeCover')}</label>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setEditing(null)} className="border-zinc-700 text-zinc-300">{t('common.cancel')}</Button><Button type="submit" disabled={saving} className="bg-emerald-600 hover:bg-emerald-500">{saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}{t('common.save')}</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

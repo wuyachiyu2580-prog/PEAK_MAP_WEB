@@ -3,7 +3,7 @@ import { verifyToken } from '@/lib/auth-tokens';
 import { logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
 import { generateSafeStoragePath, validateImageFile, validateJsonFile, validateMapMetadata } from '@/lib/security';
 import { deleteFromR2, getR2KeyFromUrl, getR2PublicUrl, uploadToR2 } from '@/lib/r2';
-import { createServerSupabase } from '@/lib/supabase-server';
+import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
 
 const getSupabase = () => createServerSupabase();
 
@@ -41,6 +41,7 @@ export async function PUT(request: Request) {
     let jsonFile: File | null = null;
     let imageFile: File | null = null;
     let removeImage = false;
+    let ownerId: string | null | undefined;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -52,9 +53,16 @@ export async function PUT(request: Request) {
       jsonFile = formData.get('json_file') instanceof File ? formData.get('json_file') as File : null;
       imageFile = formData.get('image_file') instanceof File ? formData.get('image_file') as File : null;
       removeImage = formData.get('remove_image') === 'true';
+      if (formData.has('owner_id')) {
+        const ownerValue = String(formData.get('owner_id') || '').trim();
+        ownerId = ownerValue || null;
+      }
     } else {
       const body = await request.json();
       ({ id, name, author, mod_version, description = '' } = body);
+      if (Object.prototype.hasOwnProperty.call(body, 'owner_id')) {
+        ownerId = body.owner_id ? String(body.owner_id).trim() : null;
+      }
     }
 
     if (!id) {
@@ -68,13 +76,47 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const { data: currentMap, error: currentMapError } = await getSupabase()
+    const database = getSupabase();
+    let ownerColumnAvailable = true;
+    let { data: currentMap, error: currentMapError } = await database
       .from('maps')
-      .select('json_file_url, image_url')
+      .select('json_file_url, image_url, owner_id')
       .eq('id', id)
       .single();
+    const missingOwnerColumn = currentMapError
+      && (currentMapError.code === 'PGRST204'
+        || currentMapError.code === 'PGRST205'
+        || /owner_id|column/i.test(currentMapError.message || ''));
+    if (missingOwnerColumn) {
+      ownerColumnAvailable = false;
+      const fallback = await database
+        .from('maps')
+        .select('json_file_url, image_url')
+        .eq('id', id)
+        .single();
+      currentMap = fallback.data as typeof currentMap;
+      currentMapError = fallback.error;
+    }
     if (currentMapError || !currentMap) {
       return NextResponse.json({ error: '地图不存在' }, { status: 404 });
+    }
+
+    if (ownerId !== undefined) {
+      if (!ownerColumnAvailable) {
+        return NextResponse.json({ error: '请先完成账号归属字段迁移' }, { status: 503 });
+      }
+      if (!hasServiceRoleKey()) {
+        return NextResponse.json({ error: '账号分配需要配置服务端 Supabase key' }, { status: 503 });
+      }
+      if (ownerId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerId)) {
+        return NextResponse.json({ error: '账号 ID 无效' }, { status: 400 });
+      }
+      if (ownerId) {
+        const { data: account, error: accountError } = await database.auth.admin.getUserById(ownerId);
+        if (accountError || !account.user) {
+          return NextResponse.json({ error: '指定账号不存在' }, { status: 400 });
+        }
+      }
     }
 
     let nextJsonUrl = currentMap.json_file_url;
@@ -98,16 +140,19 @@ export async function PUT(request: Request) {
       nextImageUrl = '';
     }
 
-    const { error } = await getSupabase()
+    const mapUpdate: Record<string, string | null> = {
+      name: name.trim(),
+      author: author.trim(),
+      mod_version: mod_version.trim(),
+      description: (description || '').trim(),
+      json_file_url: nextJsonUrl,
+      image_url: nextImageUrl,
+    };
+    if (ownerId !== undefined) mapUpdate.owner_id = ownerId;
+
+    const { error } = await database
       .from('maps')
-      .update({
-        name: name.trim(),
-        author: author.trim(),
-        mod_version: mod_version.trim(),
-        description: (description || '').trim(),
-        json_file_url: nextJsonUrl,
-        image_url: nextImageUrl,
-      })
+      .update(mapUpdate)
       .eq('id', id);
 
     if (error) throw error;
