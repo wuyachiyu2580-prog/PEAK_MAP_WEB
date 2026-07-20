@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Edit2, Loader2 } from 'lucide-react';
+import { Edit2, FileJson, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import type { Map, ModVersion } from '@/lib/types';
@@ -43,6 +43,9 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [modVersions, setModVersions] = useState<ModVersion[]>([]);
+  const [jsonFile, setJsonFile] = useState<File | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   useEffect(() => {
     if (map) {
@@ -50,6 +53,9 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       setAuthor(map.author);
       setModVersion(map.mod_version);
       setDescription(map.description);
+      setJsonFile(null);
+      setImageFile(null);
+      setRemoveImage(false);
     }
   }, [map]);
 
@@ -86,19 +92,22 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
     setLoading(true);
 
     try {
+      const formData = new FormData();
+      formData.append('id', map.id);
+      formData.append('name', name);
+      formData.append('author', author);
+      formData.append('mod_version', modVersion);
+      formData.append('description', description);
+      if (jsonFile) formData.append('json_file', jsonFile);
+      if (imageFile) formData.append('image_file', imageFile);
+      formData.append('remove_image', String(removeImage));
+
       const response = await fetch('/api/admin/maps', {
         method: 'PUT',
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          id: map.id,
-          name,
-          author,
-          mod_version: modVersion,
-          description,
-        }),
+        body: formData,
       });
 
       const result = await response.json();
@@ -203,6 +212,23 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
               className="bg-zinc-800 border-zinc-700 text-zinc-100 min-h-[100px]"
             />
           </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <label className="flex items-center gap-2 px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-300 cursor-pointer">
+              <FileJson className="w-4 h-4 text-zinc-500" />
+              <span className="truncate">{jsonFile?.name || '替换 JSON 文件'}</span>
+              <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => setJsonFile(e.target.files?.[0] || null)} />
+            </label>
+            <label className="flex items-center gap-2 px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-300 cursor-pointer">
+              <ImageIcon className="w-4 h-4 text-zinc-500" />
+              <span className="truncate">{imageFile?.name || '替换封面图片'}</span>
+              <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-zinc-400">
+            <input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />
+            移除当前封面图片
+          </label>
 
           <DialogFooter className="mt-6 gap-3">
             <Button

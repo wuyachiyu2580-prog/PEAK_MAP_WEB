@@ -10,12 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Download, Calendar, User, FileJson, Eye } from 'lucide-react';
+import { Download, Calendar, User, FileJson, Eye, Heart } from 'lucide-react';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import { zhCN, enUS } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface MapCardProps {
   map: Map;
@@ -25,7 +26,11 @@ const placeholderImage = 'https://images.pexels.com/photos/1293120/pexels-photo-
 
 export function MapCard({ map }: MapCardProps) {
   const { t, locale } = useTranslation();
+  const { accessToken } = useAuth();
   const [downloadCount, setDownloadCount] = useState(map.downloads);
+  const [likeCount, setLikeCount] = useState(map.likes || 0);
+  const [liked, setLiked] = useState(false);
+  const [isLiking, setIsLiking] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -79,6 +84,26 @@ export function MapCard({ map }: MapCardProps) {
 
   const dateLocale = locale === 'zh' ? zhCN : enUS;
 
+  const handleLike = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isLiking) return;
+    setIsLiking(true);
+    try {
+      const response = await fetch(`/api/maps/${map.id}/like`, {
+        method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '点赞失败');
+      setLiked(result.liked);
+      setLikeCount(result.likes);
+    } catch (error: any) {
+      toast.error(error.message || '点赞失败，请稍后重试');
+    } finally {
+      setIsLiking(false);
+    }
+  };
+
   return (
     <>
       <Card
@@ -131,6 +156,16 @@ export function MapCard({ map }: MapCardProps) {
                 <Calendar className="w-3.5 h-3.5" />
                 {format(new Date(map.created_at), 'yyyy-MM-dd', { locale: dateLocale })}
               </span>
+              <button
+                type="button"
+                onClick={handleLike}
+                disabled={isLiking}
+                title={liked ? '取消点赞' : '点赞'}
+                className={`flex items-center gap-1 transition-colors ${liked ? 'text-rose-400' : 'hover:text-rose-300'}`}
+              >
+                <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} />
+                {likeCount}
+              </button>
             </div>
           </div>
           <Button
@@ -182,6 +217,10 @@ export function MapCard({ map }: MapCardProps) {
               <div className="bg-zinc-800/50 rounded-lg p-3">
                 <p className="text-xs text-zinc-500 mb-1">{t('mapCard.downloads')}</p>
                 <p className="text-sm font-medium text-zinc-200">{downloadCount}</p>
+              </div>
+              <div className="bg-zinc-800/50 rounded-lg p-3">
+                <p className="text-xs text-zinc-500 mb-1">点赞</p>
+                <p className="text-sm font-medium text-zinc-200">{likeCount}</p>
               </div>
               <div className="bg-zinc-800/50 rounded-lg p-3">
                 <p className="text-xs text-zinc-500 mb-1">{t('mapCard.uploadTime')}</p>

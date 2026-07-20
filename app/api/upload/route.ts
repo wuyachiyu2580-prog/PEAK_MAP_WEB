@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { checkUploadRateLimit, logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
 import {
   validateJsonFile,
@@ -9,11 +8,10 @@ import {
 } from '@/lib/security';
 import { uploadToR2, getR2PublicUrl } from '@/lib/r2';
 import { pinyin } from 'pinyin-pro';
+import { createServerSupabase } from '@/lib/supabase-server';
+import { getUserFromRequest } from '@/lib/user-auth';
 
-// Supabase client - only for database operations
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const getSupabase = (request?: Request) => createServerSupabase(request);
 
 // Helper: check if string contains Chinese characters
 function containsChinese(str: string): boolean {
@@ -44,7 +42,7 @@ async function getUploadLimits() {
   };
 
   try {
-    const { data } = await supabase
+    const { data } = await getSupabase()
       .from('site_config')
       .select('key, value')
       .in('key', Object.keys(defaults));
@@ -80,6 +78,7 @@ export async function POST(request: Request) {
 
   try {
     const formData = await request.formData();
+    const user = await getUserFromRequest(request);
 
     // Fetch configurable limits from DB
     const limits = await getUploadLimits();
@@ -178,16 +177,31 @@ export async function POST(request: Request) {
     }
 
     // 9. Insert metadata into database (Supabase)
-    const { error: dbError } = await supabase
+    const database = getSupabase(request);
+    const { error: ownershipColumnError } = await database
       .from('maps')
-      .insert({
-        name: name.trim(),
-        author: author.trim(),
-        mod_version: modVersion.trim(),
-        description: description.trim(),
-        json_file_url: jsonFileUrl,
-        image_url: imageUrl,
-      });
+      .select('owner_id')
+      .limit(1);
+    const missingOwnershipColumn = ownershipColumnError
+      && (ownershipColumnError.code === 'PGRST204'
+        || ownershipColumnError.code === 'PGRST205'
+        || /owner_id|column/i.test(ownershipColumnError.message || ''));
+    if (ownershipColumnError && !missingOwnershipColumn) {
+      throw ownershipColumnError;
+    }
+    const mapInsert: Record<string, string | null> = {
+      name: name.trim(),
+      author: author.trim(),
+      mod_version: modVersion.trim(),
+      description: description.trim(),
+      json_file_url: jsonFileUrl,
+      image_url: imageUrl,
+    };
+    if (!ownershipColumnError) {
+      mapInsert.owner_id = user?.id || null;
+    }
+
+    const { error: dbError } = await database.from('maps').insert(mapInsert);
 
     if (dbError) {
       return NextResponse.json({ error: '保存地图信息失败' }, { status: 500 });

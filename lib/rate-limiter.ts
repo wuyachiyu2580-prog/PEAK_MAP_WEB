@@ -11,6 +11,7 @@ type RateLimitEntry = {
 const uploadLimiter = new Map<string, RateLimitEntry>();
 const downloadLimiter = new Map<string, RateLimitEntry>();
 const loginLimiter = new Map<string, RateLimitEntry>();
+const likeLimiter = new Map<string, RateLimitEntry>();
 
 // Login lockout tracking
 const loginFailures = new Map<string, { count: number; lockedUntil: number }>();
@@ -23,6 +24,8 @@ const DOWNLOAD_WINDOW = 60 * 1000; // 60 seconds
 
 const LOGIN_LIMIT = 5; // max login attempts before lockout
 const LOGIN_LOCKOUT_DURATION = 15 * 60 * 1000; // 15 minutes
+const LIKE_LIMIT = 20;
+const LIKE_WINDOW = 60 * 1000;
 
 // Cleanup interval - remove stale entries every 5 minutes
 const CLEANUP_INTERVAL = 5 * 60 * 1000;
@@ -41,6 +44,7 @@ function cleanupStore(store: Map<string, RateLimitEntry>, window: number) {
 setInterval(() => {
   cleanupStore(uploadLimiter, UPLOAD_WINDOW);
   cleanupStore(downloadLimiter, DOWNLOAD_WINDOW);
+  cleanupStore(likeLimiter, LIKE_WINDOW);
   // Cleanup login lockouts
   const now = Date.now();
   loginFailures.forEach((data, ip) => {
@@ -81,6 +85,10 @@ export function checkDownloadRateLimit(ip: string) {
   return checkRateLimit(downloadLimiter, ip, DOWNLOAD_LIMIT, DOWNLOAD_WINDOW);
 }
 
+export function checkLikeRateLimit(ip: string) {
+  return checkRateLimit(likeLimiter, ip, LIKE_LIMIT, LIKE_WINDOW);
+}
+
 export function checkLoginRateLimit(ip: string): { allowed: boolean; lockedFor?: number } {
   const data = loginFailures.get(ip);
   if (data && data.lockedUntil > 0) {
@@ -118,7 +126,9 @@ export type SecurityEventType =
   | 'FILE_TYPE_REJECTED'
   | 'TOKEN_INVALID'
   | 'XSS_BLOCKED'
-  | 'CSRF_BLOCKED';
+  | 'CSRF_BLOCKED'
+  | 'MAP_UPDATE_FAILED'
+  | 'MAP_DELETE_FAILED';
 
 export function logSecurityEvent(
   type: SecurityEventType,

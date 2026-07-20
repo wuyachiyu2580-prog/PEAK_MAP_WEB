@@ -88,6 +88,21 @@ export function getR2PublicUrl(key: string): string {
   return `/api/r2/${key}`;
 }
 
+export function getR2KeyFromUrl(url: string): string | null {
+  let pathname = url;
+  if (/^https?:\/\//i.test(url)) {
+    try {
+      pathname = new URL(url).pathname;
+    } catch {
+      return null;
+    }
+  }
+
+  if (!pathname.startsWith('/api/r2/')) return null;
+  const key = pathname.slice('/api/r2/'.length);
+  return key || null;
+}
+
 /**
  * Delete a file from R2
  * @param key - Storage path to delete

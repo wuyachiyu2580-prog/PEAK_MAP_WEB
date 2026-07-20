@@ -112,6 +112,7 @@ export async function GET(request: Request) {
       mod_version: m.mod_version,
       description: m.description || '',
       downloads: m.downloads ?? 0,
+      likes: m.likes ?? 0,
       created_at: m.created_at,
       image_url: makeAbsoluteUrl(m.image_url || '', origin),
       thumbnail_url: makeAbsoluteUrl(m.image_url || '', origin),

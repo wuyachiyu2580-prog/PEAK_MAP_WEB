@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { verifyToken } from '@/lib/auth-tokens';
 import { logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
-import { validateMapMetadata } from '@/lib/security';
-import { deleteFromR2 } from '@/lib/r2';
+import { generateSafeStoragePath, validateImageFile, validateJsonFile, validateMapMetadata } from '@/lib/security';
+import { deleteFromR2, getR2KeyFromUrl, getR2PublicUrl, uploadToR2 } from '@/lib/r2';
+import { createServerSupabase } from '@/lib/supabase-server';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const getSupabase = () => createServerSupabase();
 
 // Helper: verify admin token from Authorization header
 function authenticateAdmin(request: Request, ip: string): boolean {
@@ -32,9 +30,32 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
 
+  const uploadedKeys: string[] = [];
   try {
-    const body = await request.json();
-    const { id, name, author, mod_version, description } = body;
+    const contentType = request.headers.get('content-type') || '';
+    let id: string;
+    let name: string;
+    let author: string;
+    let mod_version: string;
+    let description: string;
+    let jsonFile: File | null = null;
+    let imageFile: File | null = null;
+    let removeImage = false;
+
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      id = String(formData.get('id') || '');
+      name = String(formData.get('name') || '');
+      author = String(formData.get('author') || '');
+      mod_version = String(formData.get('mod_version') || '');
+      description = String(formData.get('description') || '');
+      jsonFile = formData.get('json_file') instanceof File ? formData.get('json_file') as File : null;
+      imageFile = formData.get('image_file') instanceof File ? formData.get('image_file') as File : null;
+      removeImage = formData.get('remove_image') === 'true';
+    } else {
+      const body = await request.json();
+      ({ id, name, author, mod_version, description = '' } = body);
+    }
 
     if (!id) {
       return NextResponse.json({ error: '缺少地图ID' }, { status: 400 });
@@ -47,20 +68,68 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { data: currentMap, error: currentMapError } = await getSupabase()
+      .from('maps')
+      .select('json_file_url, image_url')
+      .eq('id', id)
+      .single();
+    if (currentMapError || !currentMap) {
+      return NextResponse.json({ error: '地图不存在' }, { status: 404 });
+    }
+
+    let nextJsonUrl = currentMap.json_file_url;
+    let nextImageUrl = currentMap.image_url || '';
+    if (jsonFile && jsonFile.size > 0) {
+      const fileValidation = validateJsonFile(jsonFile.name, jsonFile.type, jsonFile.size);
+      if (!fileValidation.valid) return NextResponse.json({ error: fileValidation.error }, { status: 400 });
+      const key = generateSafeStoragePath(jsonFile.name, 'maps');
+      await uploadToR2(key, Buffer.from(await jsonFile.arrayBuffer()), 'application/json');
+      uploadedKeys.push(key);
+      nextJsonUrl = getR2PublicUrl(key);
+    }
+    if (imageFile && imageFile.size > 0) {
+      const fileValidation = validateImageFile(imageFile.name, imageFile.type, imageFile.size);
+      if (!fileValidation.valid) return NextResponse.json({ error: fileValidation.error }, { status: 400 });
+      const key = generateSafeStoragePath(imageFile.name, 'images');
+      await uploadToR2(key, Buffer.from(await imageFile.arrayBuffer()), imageFile.type);
+      uploadedKeys.push(key);
+      nextImageUrl = getR2PublicUrl(key);
+    } else if (removeImage) {
+      nextImageUrl = '';
+    }
+
+    const { error } = await getSupabase()
       .from('maps')
       .update({
         name: name.trim(),
         author: author.trim(),
         mod_version: mod_version.trim(),
         description: (description || '').trim(),
+        json_file_url: nextJsonUrl,
+        image_url: nextImageUrl,
       })
       .eq('id', id);
 
     if (error) throw error;
 
+    if (nextJsonUrl !== currentMap.json_file_url && currentMap.json_file_url.startsWith('/api/r2/')) {
+      const oldJsonKey = getR2KeyFromUrl(currentMap.json_file_url);
+      if (oldJsonKey) {
+        try { await deleteFromR2(oldJsonKey); } catch (cleanupError) { console.error('Old JSON cleanup failed:', cleanupError); }
+      }
+    }
+    if (nextImageUrl !== currentMap.image_url && currentMap.image_url?.startsWith('/api/r2/')) {
+      const oldImageKey = getR2KeyFromUrl(currentMap.image_url);
+      if (oldImageKey) {
+        try { await deleteFromR2(oldImageKey); } catch (cleanupError) { console.error('Old image cleanup failed:', cleanupError); }
+      }
+    }
+
     return NextResponse.json({ success: true });
   } catch (err: any) {
+    await Promise.all(uploadedKeys.map(async (key) => {
+      try { await deleteFromR2(key); } catch (cleanupError) { console.error('New file cleanup failed:', cleanupError); }
+    }));
     console.error('Update map error:', err);
     return NextResponse.json({ error: err.message || '更新失败' }, { status: 500 });
   }
@@ -83,7 +152,7 @@ export async function DELETE(request: Request) {
     }
 
     // 1. Fetch the map record to get file URLs before deleting
-    const { data: mapData, error: fetchError } = await supabase
+    const { data: mapData, error: fetchError } = await getSupabase()
       .from('maps')
       .select('json_file_url, image_url')
       .eq('id', id)
@@ -96,8 +165,8 @@ export async function DELETE(request: Request) {
     // 2. Delete files from R2 (extract key from proxy URL format /api/r2/{key})
     const deleteR2File = async (url: string) => {
       if (!url) return;
-      const key = url.replace(/^\/api\/r2\//, '');
-      if (key && key !== url) {
+      const key = getR2KeyFromUrl(url);
+      if (key) {
         try {
           await deleteFromR2(key);
         } catch (err) {
@@ -113,7 +182,7 @@ export async function DELETE(request: Request) {
     ]);
 
     // 3. Delete database record
-    const { error } = await supabase
+    const { error } = await getSupabase()
       .from('maps')
       .delete()
       .eq('id', id);

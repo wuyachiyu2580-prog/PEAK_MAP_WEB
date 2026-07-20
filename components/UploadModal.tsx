@@ -26,6 +26,7 @@ import { toast } from 'sonner';
 import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import type { ModVersion } from '@/lib/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface UploadModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ const MAX_IMAGE_SIZE = 1 * 1024 * 1024; // 1MB
 export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps) {
   const { config } = useSiteConfig();
   const { t } = useTranslation();
+  const { accessToken } = useAuth();
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -136,6 +138,7 @@ export function UploadModal({ open, onOpenChange, onSuccess }: UploadModalProps)
 
       const response = await fetch('/api/upload', {
         method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
         body: formData,
       });
 

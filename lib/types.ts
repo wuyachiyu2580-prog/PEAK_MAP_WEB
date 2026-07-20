@@ -7,6 +7,8 @@ export type Map = {
   json_file_url: string;
   image_url: string;
   downloads: number;
+  likes: number;
+  owner_id: string | null;
   created_at: string;
 };
 

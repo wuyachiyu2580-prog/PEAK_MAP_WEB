@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Map, Search, Upload, Filter, Settings, BookOpen, Download } from 'lucide-react';
+import { Map, Search, Upload, Filter, Settings, BookOpen, Download, UserCircle } from 'lucide-react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import type { Map as MapType, SortOption } from '@/lib/types';
@@ -177,6 +177,16 @@ export default function Home() {
                   >
                     <Settings className="w-4 h-4 mr-2" />
                     {t('home.admin')}
+                  </Button>
+                </Link>
+
+                <Link href="/account">
+                  <Button
+                    variant="ghost"
+                    className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800"
+                  >
+                    <UserCircle className="w-4 h-4 mr-2" />
+                    账号
                   </Button>
                 </Link>
 
