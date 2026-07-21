@@ -21,7 +21,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" className="dark" suppressHydrationWarning>
+    <html lang="zh-CN" translate="no" className="dark" suppressHydrationWarning>
+      <head>
+        <meta name="google" content="notranslate" />
+      </head>
       <body className={`${inter.className} bg-zinc-950 text-zinc-100 antialiased`}>
         <LanguageProvider>
           <AuthProvider>

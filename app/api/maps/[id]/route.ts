@@ -62,6 +62,14 @@ export async function PUT(
       .eq('id', params.id)
       .single();
 
+    if (fetchError && fetchError.code !== 'PGRST116') {
+      console.error('Failed to load map for update:', {
+        id: params.id,
+        code: fetchError.code,
+        message: fetchError.message,
+      });
+      return NextResponse.json({ error: 'Failed to read map from Supabase' }, { status: 500 });
+    }
     if (fetchError || !map) {
       return NextResponse.json({ error: '地图不存在' }, { status: 404 });
     }
@@ -176,6 +184,14 @@ export async function DELETE(
       .eq('id', params.id)
       .single();
 
+    if (fetchError && fetchError.code !== 'PGRST116') {
+      console.error('Failed to load map for deletion:', {
+        id: params.id,
+        code: fetchError.code,
+        message: fetchError.message,
+      });
+      return NextResponse.json({ error: 'Failed to read map from Supabase' }, { status: 500 });
+    }
     if (fetchError || !map) return NextResponse.json({ error: '地图不存在' }, { status: 404 });
     if (map.owner_id !== user.id) {
       return NextResponse.json({ error: '只能管理自己上传的地图' }, { status: 403 });

@@ -21,6 +21,7 @@ export function UserMapManager() {
   const [setupRequired, setSetupRequired] = useState(false);
   const [editing, setEditing] = useState<Map | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -58,7 +59,7 @@ export function UserMapManager() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!editing || !accessToken) return;
+    if (!editing || !accessToken || saving) return;
     setSaving(true);
     const formData = new FormData();
     formData.append('name', name);
@@ -76,7 +77,11 @@ export function UserMapManager() {
         body: formData,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(t('account.updateFailed'));
+      if (!response.ok) {
+        if (response.status === 404) setEditing(null);
+        await loadMaps();
+        throw new Error(result.error || t('account.updateFailed'));
+      }
       toast.success(t('account.updateSuccess'));
       setEditing(null);
       await loadMaps();
@@ -88,18 +93,25 @@ export function UserMapManager() {
   };
 
   const remove = async (map: Map) => {
-    if (!accessToken || !window.confirm(t('account.deleteConfirm', { name: map.name }))) return;
-    const response = await fetch(`/api/maps/${map.id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      toast.error(t('account.deleteFailed'));
-      return;
+    if (!accessToken || deletingId || !window.confirm(t('account.deleteConfirm', { name: map.name }))) return;
+    setDeletingId(map.id);
+    try {
+      const response = await fetch(`/api/maps/${map.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        await loadMaps();
+        throw new Error(result.error || t('account.deleteFailed'));
+      }
+      toast.success(t('account.deleteSuccess'));
+      await loadMaps();
+    } catch (error: any) {
+      toast.error(error.message || t('account.deleteFailed'));
+    } finally {
+      setDeletingId(null);
     }
-    toast.success(t('account.deleteSuccess'));
-    await loadMaps();
   };
 
   if (loading) return <div className="text-zinc-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{t('account.loading')}</div>;
@@ -117,7 +129,9 @@ export function UserMapManager() {
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <Button size="sm" variant="ghost" onClick={() => openEditor(map)} title={t('account.manageMap')} className="text-zinc-400 hover:text-zinc-100"><Edit2 className="w-4 h-4" /></Button>
-              <Button size="sm" variant="ghost" onClick={() => remove(map)} title={t('common.delete')} className="text-red-400 hover:text-red-300"><Trash2 className="w-4 h-4" /></Button>
+              <Button size="sm" variant="ghost" onClick={() => remove(map)} disabled={deletingId === map.id} title={t('common.delete')} className="text-red-400 hover:text-red-300">
+                {deletingId === map.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+              </Button>
             </div>
           </div>
         ))}
