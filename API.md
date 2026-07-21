@@ -37,7 +37,13 @@ The public read and download endpoints do not require an API key. Uploads are ra
 | --- | --- | --- |
 | GET | `/api/maps` | Query the public map list |
 | GET | `/api/mod-versions` | Query available MOD versions |
+| POST | `/api/auth/sign-in` | Sign in with a Supabase user account |
+| POST | `/api/auth/refresh` | Refresh a Supabase access token |
+| GET | `/api/account/maps` | Query maps owned by the signed-in user |
 | POST | `/api/upload` | Upload a map JSON file and optional cover image |
+| PUT | `/api/maps/{id}` | Update a map owned by the signed-in user |
+| DELETE | `/api/maps/{id}` | Delete a map owned by the signed-in user |
+| POST | `/api/maps/{id}/like` | Toggle a map like |
 | GET | `/api/download/{id}` | Download a map JSON file by map ID |
 | GET | `/api/r2/{key}` | Public file proxy for returned image/JSON resource URLs |
 
@@ -86,11 +92,15 @@ Accept: application/json
       "mod_version": "0.3.2(CN_0.1.2)",
       "description": "Desc: ...",
       "downloads": 59,
+      "likes": 4,
       "created_at": "2026-05-29T06:03:15.333142+00:00",
+      "updated_at": "2026-07-20T13:00:00.000000+00:00",
+      "revision": 2,
       "image_url": "https://peakmap.top/api/r2/images/example.png",
       "thumbnail_url": "https://peakmap.top/api/r2/images/example.png",
       "json_file_url": "https://peakmap.top/api/r2/maps/example.json",
-      "download_url": "https://peakmap.top/api/download/c75a357d-da96-4ed4-8ebe-30f60a99e683"
+      "download_url": "https://peakmap.top/api/download/c75a357d-da96-4ed4-8ebe-30f60a99e683",
+      "liked_by_me": false
     }
   ],
   "pagination": {
@@ -114,11 +124,15 @@ Accept: application/json
 | `mod_version` | string | Exact MOD version string associated with the map |
 | `description` | string | Original map description; empty string when absent |
 | `downloads` | integer | Download counter |
+| `likes` | integer | Like counter |
 | `created_at` | string | ISO 8601 creation timestamp |
+| `updated_at` | string | ISO 8601 timestamp for the latest JSON revision; falls back to `created_at` |
+| `revision` | integer | Downloadable JSON revision number; starts at `1` and increments when the JSON file is replaced |
 | `image_url` | string | Absolute cover image URL; may be empty |
 | `thumbnail_url` | string | Absolute thumbnail URL; currently uses the same stored image URL and may be empty |
 | `json_file_url` | string | Absolute direct JSON resource URL; may be empty only if the stored record is incomplete |
 | `download_url` | string | Recommended download endpoint for the map |
+| `liked_by_me` | boolean | Present for clients that send a Bearer token or `peak_guest_id` cookie; otherwise `false` |
 
 ### Error Response
 
@@ -134,6 +148,97 @@ Database or server failures use this structure:
 ```
 
 `error_code` is stable for machine handling. `error` is an English server/log message. `error_message` is localized using `lang`.
+
+## Account Endpoints
+
+The account endpoints are intended for native clients such as BepInEx mods. They proxy Supabase Auth so clients do not need to embed Supabase SDK behavior.
+
+### POST /api/auth/sign-in
+
+Request body:
+
+```json
+{
+  "email": "player@example.com",
+  "password": "password"
+}
+```
+
+Success response:
+
+```json
+{
+  "success": true,
+  "access_token": "jwt",
+  "refresh_token": "refresh-token",
+  "expires_at": 1780000000,
+  "expires_in": 3600,
+  "user": {
+    "id": "user-uuid",
+    "email": "player@example.com",
+    "nickname": "Player"
+  }
+}
+```
+
+### POST /api/auth/refresh
+
+Request body:
+
+```json
+{
+  "refresh_token": "refresh-token"
+}
+```
+
+The success response has the same shape as `/api/auth/sign-in`.
+
+### GET /api/account/maps
+
+Requires:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Returns `{ "success": true, "data": [...] }` where `data` contains map objects owned by the signed-in user.
+
+## POST /api/maps/{id}/like
+
+Toggles the caller's like for a map.
+
+- Signed-in users are identified by Bearer token.
+- Guests are identified by the `peak_guest_id` cookie; the server sets it when needed.
+- One signed-in user or one guest cookie can only have one active like per map.
+- IP is used only for rate limiting, not for like identity.
+
+Success response:
+
+```json
+{
+  "success": true,
+  "liked": true,
+  "likes": 5
+}
+```
+
+Common errors:
+
+| Status | Meaning |
+| --- | --- |
+| `409` | The current account or guest cookie already contributed an active like |
+| `429` | Like requests are too frequent from the current IP |
+| `503` | The service role key or database migration required for likes is missing |
+
+## PUT /api/maps/{id}
+
+Updates a map owned by the signed-in user. Requires `Authorization: Bearer <access_token>` and `multipart/form-data`.
+
+Supported form fields are the same as upload, except `json_file` and `image_file` are optional. `remove_image=true` removes the current cover image. Replacing `json_file` increments `revision` and updates `updated_at`; metadata-only or cover-only edits do not increment the JSON revision.
+
+## DELETE /api/maps/{id}
+
+Deletes a map owned by the signed-in user and removes stored R2 files. Requires `Authorization: Bearer <access_token>`.
 
 ## GET /api/mod-versions
 
@@ -328,4 +433,3 @@ using (UnityWebRequest request = UnityWebRequest.Get(url))
 5. Treat empty image URLs as a valid no-cover state.
 6. Switch on `error_code` for GET endpoint failures; do not match localized text.
 7. For upload/download `429` responses, wait for `resetIn` seconds before retrying.
-

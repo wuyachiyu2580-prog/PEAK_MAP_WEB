@@ -8,6 +8,8 @@ import {
   errorResponse,
   successResponse,
 } from '@/lib/api-utils';
+import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
+import { getUserFromRequest } from '@/lib/user-auth';
 
 /**
  * GET /api/maps
@@ -25,6 +27,13 @@ import {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = getOrigin(request);
+  const user = await getUserFromRequest(request);
+  const guestId = request.headers
+    .get('cookie')
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('peak_guest_id='))
+    ?.slice('peak_guest_id='.length);
 
   // ── 解析参数 ──
   const page = parseIntParam(url.searchParams.get('page'), 1, 1, 999_999);
@@ -104,6 +113,26 @@ export async function GET(request: Request) {
       return errorResponse('FETCH_MAPS_FAILED', 'Failed to fetch maps', lang);
     }
 
+    const likedMapIds = new Set<string>();
+    const ids = (data || []).map((m) => m.id).filter(Boolean);
+    if (ids.length > 0 && hasServiceRoleKey() && (user || guestId)) {
+      try {
+        let likesQuery = createServerSupabase()
+          .from('map_likes')
+          .select('map_id')
+          .in('map_id', ids);
+        likesQuery = user
+          ? likesQuery.eq('user_id', user.id)
+          : likesQuery.eq('guest_id', guestId);
+        const { data: likes, error: likesError } = await likesQuery;
+        if (!likesError) {
+          (likes || []).forEach((like) => likedMapIds.add(like.map_id));
+        }
+      } catch (likeError) {
+        console.warn('[api/maps] liked_by_me lookup skipped:', likeError);
+      }
+    }
+
     // ── 组装响应 ──
     const list = (data || []).map((m) => ({
       id: m.id,
@@ -120,6 +149,7 @@ export async function GET(request: Request) {
       thumbnail_url: makeAbsoluteUrl(m.image_url || '', origin),
       json_file_url: makeAbsoluteUrl(m.json_file_url || '', origin),
       download_url: `${origin}/api/download/${m.id}`,
+      liked_by_me: likedMapIds.has(m.id),
     }));
 
     return successResponse({
