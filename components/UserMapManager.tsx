@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { Edit2, FileJson, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { Map } from '@/lib/types';
+import type { Map, ModVersion } from '@/lib/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { useTranslation } from '@/contexts/LanguageContext';
 
@@ -22,6 +23,7 @@ export function UserMapManager() {
   const [editing, setEditing] = useState<Map | null>(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [modVersions, setModVersions] = useState<ModVersion[]>([]);
   const [name, setName] = useState('');
   const [author, setAuthor] = useState('');
   const [modVersion, setModVersion] = useState('');
@@ -44,7 +46,22 @@ export function UserMapManager() {
     setLoading(false);
   };
 
-  useEffect(() => { loadMaps(); }, [user?.id]);
+  const loadModVersions = async () => {
+    const { data, error } = await supabase
+      .from('mod_versions')
+      .select('id, version_name, created_at')
+      .order('created_at', { ascending: false });
+    if (error) {
+      console.error('Failed to load MOD versions:', error);
+      return;
+    }
+    setModVersions(data || []);
+  };
+
+  useEffect(() => {
+    loadMaps();
+    loadModVersions();
+  }, [user?.id]);
 
   const openEditor = (map: Map) => {
     setEditing(map);
@@ -114,6 +131,10 @@ export function UserMapManager() {
     }
   };
 
+  const selectableModVersions = editing?.mod_version && !modVersions.some((version) => version.version_name === editing.mod_version)
+    ? [{ id: 'current-map-version', version_name: editing.mod_version, created_at: editing.created_at }, ...modVersions]
+    : modVersions;
+
   if (loading) return <div className="text-zinc-400 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />{t('account.loading')}</div>;
   if (setupRequired) return <div className="border border-amber-900/60 rounded-lg p-6 text-amber-300">{t('account.migrationRequired')}</div>;
   if (maps.length === 0) return <div className="border border-dashed border-zinc-700 rounded-lg p-10 text-center text-zinc-500">{t('account.noMaps')}</div>;
@@ -145,7 +166,25 @@ export function UserMapManager() {
               <div className="space-y-2"><Label htmlFor="user-map-name">{t('account.mapName')}</Label><Input id="user-map-name" value={name} onChange={(e) => setName(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
               <div className="space-y-2"><Label htmlFor="user-map-author">{t('account.author')}</Label><Input id="user-map-author" value={author} onChange={(e) => setAuthor(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
             </div>
-            <div className="space-y-2"><Label htmlFor="user-map-version">{t('account.modVersion')}</Label><Input id="user-map-version" value={modVersion} onChange={(e) => setModVersion(e.target.value)} className="bg-zinc-800 border-zinc-700" required /></div>
+            <div className="space-y-2">
+              <Label htmlFor="user-map-version">{t('account.modVersion')}</Label>
+              {selectableModVersions.length > 0 ? (
+                <Select value={modVersion} onValueChange={setModVersion}>
+                  <SelectTrigger id="user-map-version" className="bg-zinc-800 border-zinc-700 text-zinc-100">
+                    <SelectValue placeholder={t('upload.modVersionPlaceholder')} />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
+                    {selectableModVersions.map((version) => (
+                      <SelectItem key={version.id} value={version.version_name} className="hover:bg-zinc-700 focus:bg-zinc-700">
+                        {version.version_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input id="user-map-version" value={modVersion} onChange={(e) => setModVersion(e.target.value)} className="bg-zinc-800 border-zinc-700" required />
+              )}
+            </div>
             <div className="space-y-2"><Label htmlFor="user-map-description">{t('account.description')}</Label><Textarea id="user-map-description" value={description} onChange={(e) => setDescription(e.target.value)} className="bg-zinc-800 border-zinc-700 min-h-[90px]" /></div>
             <div className="grid grid-cols-2 gap-4">
               <label className="flex items-center gap-2 text-sm text-zinc-300 cursor-pointer"><FileJson className="w-4 h-4 text-zinc-500" /><span className="truncate">{jsonFile?.name || t('account.replaceJson')}</span><input type="file" accept=".json,application/json" className="hidden" onChange={(e) => setJsonFile(e.target.files?.[0] || null)} /></label>
