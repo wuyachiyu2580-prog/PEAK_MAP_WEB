@@ -77,6 +77,17 @@ export function parseLang(param: string | null): 'zh' | 'en' {
   return 'zh';
 }
 
+/** Keep user search input from changing the PostgREST filter expression. */
+export function sanitizeSearchQuery(value: string): string {
+  return value
+    .replace(/[,%()*]/g, ' ')
+    .replace(/[.*\\]/g, ' ')
+    .replace(/["']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+}
+
 // ── 排序校验 ──
 
 export type ApiSortOption = 'newest' | 'downloads';

@@ -29,6 +29,9 @@ export async function PUT(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: '管理员地图操作需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   const uploadedKeys: string[] = [];
   try {
@@ -196,6 +199,9 @@ export async function DELETE(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: '管理员地图操作需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   try {
     const { searchParams } = new URL(request.url);
@@ -216,6 +222,15 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: '地图不存在' }, { status: 404 });
     }
 
+    // Delete the database row first. This avoids leaving a visible map that
+    // points to files which were already removed when the DB write fails.
+    const { error } = await getSupabase()
+      .from('maps')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
     // 2. Delete files from R2 (extract key from proxy URL format /api/r2/{key})
     const deleteR2File = async (url: string) => {
       if (!url) return;
@@ -234,14 +249,6 @@ export async function DELETE(request: Request) {
       deleteR2File(mapData.json_file_url),
       deleteR2File(mapData.image_url),
     ]);
-
-    // 3. Delete database record
-    const { error } = await getSupabase()
-      .from('maps')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

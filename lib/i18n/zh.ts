@@ -227,6 +227,9 @@ export const zh = {
   },
   docs: {
     title: '参数文档',
+    loading: '正在打开参数手册...',
+    fallback: '如果没有自动跳转，请',
+    fallbackLink: '点这里',
     backToHome: '返回首页',
     intro: '以下是地图 JSON 文件中常用的参数说明，供地图制作者参考。',
     jsonExample: 'JSON 文件格式示例',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -50,6 +50,37 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
   const [accountUsers, setAccountUsers] = useState<AccountUser[]>([]);
   const [accountsReady, setAccountsReady] = useState(false);
 
+  const fetchModVersions = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('mod_versions')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setModVersions(data || []);
+    } catch (err) {
+      console.error('Failed to fetch mod versions:', err);
+    }
+  }, []);
+
+  const fetchAccountUsers = useCallback(async () => {
+    if (!token) return;
+    try {
+      const response = await fetch('/api/admin/users', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || t('account.loadAccountsFailed'));
+      setAccountUsers(result.users || []);
+      setAccountsReady(true);
+    } catch (error) {
+      console.error('Failed to fetch account users:', error);
+      setAccountsReady(false);
+      toast.error(t('account.loadAccountsFailed'));
+    }
+  }, [t, token]);
+
   useEffect(() => {
     if (map) {
       setName(map.name);
@@ -68,38 +99,7 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
       fetchModVersions();
       fetchAccountUsers();
     }
-  }, [open, token]);
-
-  const fetchModVersions = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('mod_versions')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setModVersions(data || []);
-    } catch (err) {
-      console.error('Failed to fetch mod versions:', err);
-    }
-  };
-
-  const fetchAccountUsers = async () => {
-    if (!token) return;
-    try {
-      const response = await fetch('/api/admin/users', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || t('account.loadAccountsFailed'));
-      setAccountUsers(result.users || []);
-      setAccountsReady(true);
-    } catch (error) {
-      console.error('Failed to fetch account users:', error);
-      setAccountsReady(false);
-      toast.error(t('account.loadAccountsFailed'));
-    }
-  };
+  }, [fetchAccountUsers, fetchModVersions, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,6 +152,10 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
     }
   };
 
+  const selectableModVersions = map?.mod_version && !modVersions.some((version) => version.version_name === map.mod_version)
+    ? [{ id: 'current-map-version', version_name: map.mod_version, created_at: map.created_at }, ...modVersions]
+    : modVersions;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] bg-zinc-900 border-zinc-800 text-zinc-100">
@@ -198,13 +202,13 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
             <Label htmlFor="edit-modVersion" className="text-zinc-300">
               {t('admin.mapModVersion')} <span className="text-red-400">*</span>
             </Label>
-            {modVersions.length > 0 ? (
+            {selectableModVersions.length > 0 ? (
               <Select value={modVersion} onValueChange={setModVersion}>
                 <SelectTrigger className="bg-zinc-800 border-zinc-700 text-zinc-100">
                   <SelectValue placeholder={t('upload.modVersionPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent className="bg-zinc-800 border-zinc-700 text-zinc-100">
-                  {modVersions.map((v) => (
+                  {selectableModVersions.map((v) => (
                     <SelectItem
                       key={v.id}
                       value={v.version_name}
@@ -264,18 +268,18 @@ export function EditMapModal({ map, open, onOpenChange, onSuccess }: EditMapModa
           <div className="grid grid-cols-2 gap-4">
             <label className="flex items-center gap-2 px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-300 cursor-pointer">
               <FileJson className="w-4 h-4 text-zinc-500" />
-              <span className="truncate">{jsonFile?.name || '替换 JSON 文件'}</span>
+              <span className="truncate">{jsonFile?.name || t('account.replaceJson')}</span>
               <input type="file" accept=".json,application/json" className="hidden" onChange={(e) => setJsonFile(e.target.files?.[0] || null)} />
             </label>
             <label className="flex items-center gap-2 px-3 py-2.5 bg-zinc-800 border border-zinc-700 rounded-lg text-sm text-zinc-300 cursor-pointer">
               <ImageIcon className="w-4 h-4 text-zinc-500" />
-              <span className="truncate">{imageFile?.name || '替换封面图片'}</span>
+              <span className="truncate">{imageFile?.name || t('account.replaceImage')}</span>
               <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} />
             </label>
           </div>
           <label className="flex items-center gap-2 text-sm text-zinc-400">
             <input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />
-            移除当前封面图片
+            {t('account.removeCover')}
           </label>
 
           <DialogFooter className="mt-6 gap-3">

@@ -229,6 +229,9 @@ export const en: TranslationKeys = {
   },
   docs: {
     title: 'Parameter Docs',
+    loading: 'Opening parameter manual...',
+    fallback: 'If the manual does not open automatically,',
+    fallbackLink: 'click here',
     backToHome: 'Home',
     intro: 'Below are common parameters used in map JSON files, for map creators\' reference.',
     jsonExample: 'JSON File Format Example',

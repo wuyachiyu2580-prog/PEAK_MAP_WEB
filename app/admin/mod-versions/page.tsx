@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -49,7 +49,7 @@ export default function ModVersionsPage() {
   const [saving, setSaving] = useState(false);
   const [deleteVersion, setDeleteVersion] = useState<ModVersion | null>(null);
 
-  const fetchVersions = async () => {
+  const fetchVersions = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -65,11 +65,11 @@ export default function ModVersionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     fetchVersions();
-  }, []);
+  }, [fetchVersions]);
 
   const openAddDialog = () => {
     setEditingVersion(null);

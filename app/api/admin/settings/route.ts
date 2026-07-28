@@ -1,12 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { verifyToken } from '@/lib/auth-tokens';
 import { logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
 import { containsMaliciousContent } from '@/lib/security';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
 
 function authenticateAdmin(request: Request, ip: string): boolean {
   const authHeader = request.headers.get('authorization');
@@ -28,6 +24,9 @@ export async function PUT(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: '网站设置需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   try {
     const { key, value } = await request.json();
@@ -39,7 +38,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: '配置值包含不允许的内容' }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { error } = await createServerSupabase()
       .from('site_config')
       .upsert({ key, value: (value || '').trim() }, { onConflict: 'key' });
 
@@ -55,6 +54,9 @@ export async function POST(request: Request) {
   const ip = getClientIP(request);
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
+  }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: '网站设置需要配置服务端 Supabase key' }, { status: 503 });
   }
 
   try {
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
 
     // Upsert all settings
     for (const item of settings) {
-      const { error } = await supabase
+      const { error } = await createServerSupabase()
         .from('site_config')
         .upsert({ key: item.key, value: (item.value || '').trim() }, { onConflict: 'key' });
       if (error) throw error;

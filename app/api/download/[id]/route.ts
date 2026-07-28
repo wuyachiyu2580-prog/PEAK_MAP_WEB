@@ -41,14 +41,22 @@ export async function GET(
       return NextResponse.json({ error: '地图不存在' }, { status: 404 });
     }
 
-    // Increment download count via RPC
-    await supabase.rpc('increment_downloads', { map_id: mapId });
-
     // Extract R2 key from the stored URL (format: /api/r2/{key})
     const r2Key = mapData.json_file_url.replace(/^\/api\/r2\//, '');
 
     // Fetch file directly from R2 using credentials
     const { buffer } = await getFromR2(r2Key);
+
+    // Only count a download after the file was successfully retrieved.
+    const { error: countError } = await supabase.rpc('increment_downloads', { map_id: mapId });
+    if (countError) {
+      console.error('Failed to increment download count:', {
+        mapId,
+        code: countError.code,
+        message: countError.message,
+      });
+      return NextResponse.json({ error: 'Failed to update download count' }, { status: 500 });
+    }
 
     // Build download filename: if Chinese, append _pinyin
     let fileName = mapData.name;

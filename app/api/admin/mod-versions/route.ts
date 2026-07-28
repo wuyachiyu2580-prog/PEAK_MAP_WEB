@@ -1,12 +1,8 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { verifyToken } from '@/lib/auth-tokens';
 import { logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
 import { containsMaliciousContent } from '@/lib/security';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
 
 function authenticateAdmin(request: Request, ip: string): boolean {
   const authHeader = request.headers.get('authorization');
@@ -28,6 +24,9 @@ export async function POST(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: 'MOD 版本管理需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   try {
     const { version_name } = await request.json();
@@ -39,7 +38,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: '版本名称包含不允许的内容' }, { status: 400 });
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await createServerSupabase()
       .from('mod_versions')
       .insert({ version_name: version_name.trim() })
       .select()
@@ -64,6 +63,9 @@ export async function DELETE(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: 'MOD 版本管理需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   try {
     const { searchParams } = new URL(request.url);
@@ -72,7 +74,7 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: '缺少版本ID' }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { error } = await createServerSupabase()
       .from('mod_versions')
       .delete()
       .eq('id', id);
@@ -90,6 +92,9 @@ export async function PUT(request: Request) {
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
   }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: 'MOD 版本管理需要配置服务端 Supabase key' }, { status: 503 });
+  }
 
   try {
     const { id, version_name } = await request.json();
@@ -101,7 +106,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: '版本名称包含不允许的内容' }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { error } = await createServerSupabase()
       .from('mod_versions')
       .update({ version_name: version_name.trim() })
       .eq('id', id);

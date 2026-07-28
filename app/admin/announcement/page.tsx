@@ -202,7 +202,7 @@ export default function AnnouncementPage() {
             更新公告
           </h2>
           <p className="text-sm text-zinc-500 mt-1">
-            启用后，公告会对新用户与"上次看到的版本不一致"的老用户弹出一次。修改正文/标题保存时会自动更新版本号。
+            启用后，公告会对新用户与&quot;上次看到的版本不一致&quot;的老用户弹出一次。修改正文/标题保存时会自动更新版本号。
           </p>
         </div>
         <div className="flex gap-2">

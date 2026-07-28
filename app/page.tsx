@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { MapCard } from '@/components/MapCard';
 import { UploadModal } from '@/components/UploadModal';
 import { Pagination } from '@/components/Pagination';
@@ -22,6 +22,7 @@ import { useSiteConfig } from '@/contexts/SiteConfigContext';
 import { useTranslation } from '@/contexts/LanguageContext';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AnnouncementModal } from '@/components/AnnouncementModal';
+import { sanitizeSearchQuery } from '@/lib/api-utils';
 
 const PAGE_SIZE = 12;
 
@@ -30,18 +31,28 @@ export default function Home() {
   const { t } = useTranslation();
   const [maps, setMaps] = useState<MapType[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const requestIdRef = useRef(0);
 
   // Update document title from config
   useEffect(() => {
     document.title = config.site_title || t('home.title');
-  }, [config.site_title]);
+  }, [config.site_title, t]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [searchQuery]);
 
   const fetchMaps = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     try {
       const from = (currentPage - 1) * PAGE_SIZE;
@@ -52,9 +63,10 @@ export default function Home() {
         .select('*', { count: 'exact' });
 
       // Apply search filter
-      if (searchQuery) {
+      const safeSearchQuery = sanitizeSearchQuery(debouncedSearchQuery);
+      if (safeSearchQuery) {
         query = query.or(
-          `name.ilike.%${searchQuery}%,author.ilike.%${searchQuery}%,mod_version.ilike.%${searchQuery}%`
+          `name.ilike.%${safeSearchQuery}%,author.ilike.%${safeSearchQuery}%,mod_version.ilike.%${safeSearchQuery}%`
         );
       }
 
@@ -71,14 +83,16 @@ export default function Home() {
       const { data, error, count } = await query;
 
       if (error) throw error;
-      setMaps(data || []);
-      setTotalCount(count || 0);
+      if (requestId === requestIdRef.current) {
+        setMaps(data || []);
+        setTotalCount(count || 0);
+      }
     } catch (err) {
       console.error('Failed to fetch maps:', err);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [currentPage, searchQuery, sortBy]);
+  }, [currentPage, debouncedSearchQuery, sortBy]);
 
   useEffect(() => {
     fetchMaps();
@@ -87,7 +101,7 @@ export default function Home() {
   // Reset to page 1 when search or sort changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, sortBy]);
+  }, [debouncedSearchQuery, sortBy]);
 
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
@@ -166,7 +180,7 @@ export default function Home() {
                     <Button
                       variant="ghost"
                       className="shrink-0 px-2 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 2xl:px-3"
-                      title="下载完整 HTML 到本地离线查看"
+                      title={t('home.downloadOffline')}
                     >
                       <Download className="w-4 h-4 2xl:mr-2" />
                       <span className="hidden 2xl:inline">{t('home.downloadOffline')}</span>

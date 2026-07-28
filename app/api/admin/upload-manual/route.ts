@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { verifyToken } from '@/lib/auth-tokens';
 import { logSecurityEvent, getClientIP } from '@/lib/rate-limiter';
 import { uploadToR2, getR2PublicUrl } from '@/lib/r2';
 import { generateSafeStoragePath } from '@/lib/security';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
 
 // HTML 手册大小上限（30MB，原文件 6.6MB，留有余量）
 const MAX_MANUAL_SIZE = 30 * 1024 * 1024;
@@ -39,6 +35,9 @@ export async function POST(request: Request) {
   const ip = getClientIP(request);
   if (!authenticateAdmin(request, ip)) {
     return NextResponse.json({ error: '未授权' }, { status: 401 });
+  }
+  if (!hasServiceRoleKey()) {
+    return NextResponse.json({ error: '离线手册管理需要配置服务端 Supabase key' }, { status: 503 });
   }
 
   try {
@@ -107,7 +106,7 @@ export async function POST(request: Request) {
     const manualUrl = getR2PublicUrl(key);
 
     // 6. 更新 site_config
-    const { error: dbError } = await supabase
+    const { error: dbError } = await createServerSupabase()
       .from('site_config')
       .upsert(
         { key: 'peak_manual_url', value: manualUrl },

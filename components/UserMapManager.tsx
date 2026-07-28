@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Edit2, FileJson, Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Map, ModVersion } from '@/lib/types';
@@ -32,7 +32,7 @@ export function UserMapManager() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
 
-  const loadMaps = async () => {
+  const loadMaps = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     const { data, error } = await supabase.from('maps').select('*').eq('owner_id', user.id).order('created_at', { ascending: false });
@@ -44,9 +44,9 @@ export function UserMapManager() {
     if (error) toast.error(t('account.loadMapsFailed'));
     setMaps(data || []);
     setLoading(false);
-  };
+  }, [t, user]);
 
-  const loadModVersions = async () => {
+  const loadModVersions = useCallback(async () => {
     const { data, error } = await supabase
       .from('mod_versions')
       .select('id, version_name, created_at')
@@ -56,12 +56,12 @@ export function UserMapManager() {
       return;
     }
     setModVersions(data || []);
-  };
+  }, []);
 
   useEffect(() => {
     loadMaps();
     loadModVersions();
-  }, [user?.id]);
+  }, [loadMaps, loadModVersions, user?.id]);
 
   const openEditor = (map: Map) => {
     setEditing(map);

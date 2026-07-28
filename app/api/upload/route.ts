@@ -6,7 +6,7 @@ import {
   validateMapMetadata,
   generateSafeStoragePath,
 } from '@/lib/security';
-import { uploadToR2, getR2PublicUrl } from '@/lib/r2';
+import { deleteFromR2, uploadToR2, getR2PublicUrl } from '@/lib/r2';
 import { pinyin } from 'pinyin-pro';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { getUserFromRequest } from '@/lib/user-auth';
@@ -65,6 +65,7 @@ async function getUploadLimits() {
 
 export async function POST(request: Request) {
   const ip = getClientIP(request);
+  const uploadedKeys: string[] = [];
 
   // 1. Rate limit check
   const rateCheck = checkUploadRateLimit(ip);
@@ -156,6 +157,7 @@ export async function POST(request: Request) {
 
     try {
       await uploadToR2(jsonKey, jsonBuffer, 'application/json');
+      uploadedKeys.push(jsonKey);
     } catch (err) {
       return NextResponse.json({ error: '地图文件上传失败' }, { status: 500 });
     }
@@ -170,6 +172,7 @@ export async function POST(request: Request) {
 
       try {
         await uploadToR2(imageKey, imageBuffer, imageFile.type);
+        uploadedKeys.push(imageKey);
         imageUrl = getR2PublicUrl(imageKey);
       } catch {
         // Non-fatal - continue without image
@@ -204,11 +207,18 @@ export async function POST(request: Request) {
     const { error: dbError } = await database.from('maps').insert(mapInsert);
 
     if (dbError) {
-      return NextResponse.json({ error: '保存地图信息失败' }, { status: 500 });
+      throw dbError;
     }
 
     return NextResponse.json({ success: true, message: '地图上传成功' });
   } catch (err: any) {
+    await Promise.all(uploadedKeys.map(async (key) => {
+      try {
+        await deleteFromR2(key);
+      } catch (cleanupError) {
+        console.error('Failed to clean up uploaded file:', cleanupError);
+      }
+    }));
     return NextResponse.json(
       { error: err.message || '上传失败' },
       { status: 500 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -44,7 +44,7 @@ export default function AdminPage() {
   const [sortField, setSortField] = useState<'created_at' | 'downloads'>('created_at');
   const [sortAsc, setSortAsc] = useState(false);
 
-  const fetchMaps = async () => {
+  const fetchMaps = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -60,11 +60,11 @@ export default function AdminPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [sortAsc, sortField, t]);
 
   useEffect(() => {
     fetchMaps();
-  }, [sortField, sortAsc]);
+  }, [fetchMaps]);
 
   const handleDelete = async () => {
     if (!deleteMap) return;

@@ -6,6 +6,7 @@ import {
   parseLang,
   parseSort,
   errorResponse,
+  sanitizeSearchQuery,
   successResponse,
 } from '@/lib/api-utils';
 import { createServerSupabase, hasServiceRoleKey } from '@/lib/supabase-server';
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
   // ── 解析参数 ──
   const page = parseIntParam(url.searchParams.get('page'), 1, 1, 999_999);
   const pageSize = parseIntParam(url.searchParams.get('page_size'), 12, 1, 50);
-  const q = (url.searchParams.get('q') || '').trim();
+  const q = sanitizeSearchQuery(url.searchParams.get('q') || '');
   const sort = parseSort(url.searchParams.get('sort'));
   const modVersion = (url.searchParams.get('mod_version') || '').trim();
   const lang = parseLang(url.searchParams.get('lang'));
