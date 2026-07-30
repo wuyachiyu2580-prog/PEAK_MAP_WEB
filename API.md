@@ -39,6 +39,7 @@ The public read and download endpoints do not require an API key. Uploads are ra
 | GET | `/api/mod-versions` | Query available MOD versions |
 | POST | `/api/auth/sign-in` | Sign in with a Supabase user account |
 | POST | `/api/auth/refresh` | Refresh a Supabase access token |
+| POST | `/api/auth/sign-out` | Revoke the current Supabase session |
 | GET | `/api/account/maps` | Query maps owned by the signed-in user |
 | POST | `/api/upload` | Upload a map JSON file and optional cover image |
 | PUT | `/api/maps/{id}` | Update a map owned by the signed-in user |
@@ -192,6 +193,28 @@ Request body:
 ```
 
 The success response has the same shape as `/api/auth/sign-in`.
+
+### POST /api/auth/sign-out
+
+Requires:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+The request body may be an empty object (`{}`). The endpoint does not accept a
+`refresh_token` in the URL or request body. It revokes only the current
+Supabase session and does not sign the user out on other devices.
+
+Success response:
+
+```json
+{
+  "success": true
+}
+```
+
+The response uses `Cache-Control: no-store`.
 
 ### GET /api/account/maps
 
